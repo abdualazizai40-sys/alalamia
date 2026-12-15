@@ -106,6 +106,13 @@ th{font-size:13px;color:var(--mut);font-weight:600;background:var(--card);white-
 <div class="lb" id="lb"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
+<script>if(!window.supabase)document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"><\/script>')</script>
+<script>
+window.__booted=false;
+function __bootFail(msg){if(window.__booted)return;var r=document.getElementById('root');if(!r)return;r.innerHTML='<div class="login"><img src="logo.png" alt=""><div class="box"><h2>تعذّر فتح النظام</h2><p style="margin:10px 0;color:#666">'+msg+'</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div></div>'}
+setTimeout(function(){__bootFail('الاتصال بطيء أو منقطع. تأكد من الإنترنت ثم أعد المحاولة.')},15000);
+window.addEventListener('error',function(){if(!window.supabase)__bootFail('تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد المحاولة.')});
+</script>
 <script>
 {
 const SB_URL='https://gtxfeenqfbdyzlhedaxr.supabase.co';
@@ -259,7 +266,7 @@ async function signAll(paths){const need=paths.filter(p=>!URLS[p]||URLS[p].exp<D
   for(let i=0;i<need.length;i+=100){const{data}=await sb.storage.from('files').createSignedUrls(need.slice(i,i+100),3600);(data||[]).forEach(d=>{if(d.signedUrl)URLS[d.path]={url:d.signedUrl,exp:Date.now()+3300e3}})}}
 const urlOf=p=>URLS[p]?.url||'';
 /* ---------- auth ---------- */
-async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return loginView();await afterLogin()}
+async function boot(){try{const{data:{session}}=await sb.auth.getSession();window.__booted=true;if(!session)return loginView();await afterLogin()}catch(e){__bootFail('حدث خطأ أثناء الفتح: '+(e&&e.message||e))}}
 async function afterLogin(){const{data:{user}}=await sb.auth.getUser();if(!user)return loginView();
   const{data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error||!prof){toast('تعذّر قراءة الحساب',1);return loginView()}
   me=prof;if(me.role==='pending'){root.innerHTML=`<div class="login"><div class="box"><h2>حسابك بانتظار التفعيل</h2><p>اطلب من المدير تفعيل حسابك.</p><button class="btn" data-act="logout">خروج</button></div></div>`;return}

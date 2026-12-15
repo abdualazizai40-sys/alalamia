@@ -73,9 +73,12 @@ input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--acc);outli
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .ani>*{animation:up .4s ease-out both}.ani>*:nth-child(2){animation-delay:.06s}.ani>*:nth-child(3){animation-delay:.12s}.ani>*:nth-child(4){animation-delay:.18s}
 @keyframes strip{from{background-position:0 0}to{background-position:28px 0}}
-.strip{background:repeating-linear-gradient(-45deg,#F97316 0 7px,#FDBA74 7px 14px);background-size:28px 28px;animation:strip .8s linear infinite}
+.strip{background:repeating-linear-gradient(-45deg,var(--hot) 0 7px,color-mix(in srgb,var(--hot) 45%,#fff) 7px 14px);background-size:28px 28px;animation:strip .8s linear infinite}
 @media (prefers-reduced-motion:reduce){.ani>*,.strip{animation:none}}
 .doc{display:flex;align-items:center;gap:10px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.cv{background-size:cover!important;background-position:center!important}.cv .bld{display:none}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--ink)}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--card);cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -196,13 +199,18 @@ function navItems(){const it=[];if(S.con&&S.con.status==='active')it.push(['home
   it.push(['settings','الإعدادات','set']);if(S.admin)it.push(['owner','مالك المنصة','own']);return it}
 function shell(inner){
   const n=navItems(),c=S.con;
-  const conBox=c?`<div style="position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px"><div class="lg" data-logo style="width:40px;height:40px;border-radius:10px;background:#fff;color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden">${esc((c.name||'؟').trim()[0])}</div><div style="min-width:0"><div style="font-size:12px;color:#BFE8D6">مساحة المقاول</div><div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div></div></div>`:`<div style="position:relative;font-size:14px;color:#BFE8D6">لوحة مالك المنصة</div>`;
+  const conBox=c?`<div style="position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px"><button data-v="settings" aria-label="تغيير الشعار والألوان" data-logo style="flex:none;width:44px;height:44px;border-radius:10px;border:0;background:#fff;color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden;cursor:pointer;padding:0">${esc((c.name||'؟').trim()[0])}</button><div style="min-width:0"><div style="font-size:12px;color:#BFE8D6">مساحة المقاول</div><div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div></div></div>`:`<div style="position:relative;font-size:14px;color:#BFE8D6">لوحة مالك المنصة</div>`;
   return`<div class="app"><aside class="side">${BLD(200,144,.45)}${WM}${conBox}
     <nav class="navi" aria-label="القائمة">${n.map(([k,l,i])=>`<button data-v="${k}" class="${S.view===k?'on':''}" ${S.view===k?'aria-current="page"':''}>${ico(i,18)}${l}</button>`).join('')}<button data-a="logout">${ico('out',18)}خروج</button></nav></aside>
   <div class="main"><header class="band">${BLD(170,122,.55)}<div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start">${WM}<button class="btn sm" data-a="logout" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)" aria-label="خروج">${ico('out',18)}</button></div><div style="margin-top:16px">${conBox}</div></header>
   <main class="content ani" id="main">${inner}</main>
   <nav class="bnav" aria-label="القائمة">${n.slice(0,4).map(([k,l,i])=>`<button data-v="${k}" class="${S.view===k?'on':''}">${ico(i)}${l}</button>`).join('')}</nav></div></div>`}
 function bindCommon(){root.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;render()});root.querySelectorAll('[data-a=logout]').forEach(b=>b.onclick=logout)}
+const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
+function applyBrand(){const r=document.documentElement.style,c=S.con;['--g','--hot','--acc'].forEach(k=>r.removeProperty(k));if(!c)return;
+  if(c.brand_color){r.setProperty('--g',c.brand_color);if(theme()==='light')r.setProperty('--acc',c.brand_color)}if(c.accent_color)r.setProperty('--hot',c.accent_color)}
+async function paintCover(){if(!S.con||!S.con.cover_path)return;const{data}=await sb.storage.from('kyc').createSignedUrl(S.con.cover_path,3600);if(!data)return;
+  root.querySelectorAll('.side,.band').forEach(el=>{el.classList.add('cv');el.style.background=`linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url("${data.signedUrl.replace(/"/g,'%22')}")`})}
 async function paintLogo(){if(!S.con||!S.con.logo_path)return;const{data}=await sb.storage.from('kyc').createSignedUrl(S.con.logo_path,3600);if(!data)return;root.querySelectorAll('[data-logo]').forEach(el=>{el.innerHTML=`<img src="${esc(data.signedUrl)}" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff">`})}
 
 async function render(){
@@ -212,7 +220,7 @@ async function render(){
   else if(S.view==='settings')inner=await settingsView();
   else if(S.view==='projects'||S.view==='tasks')inner=soonView();
   else inner=homeView();
-  root.innerHTML=shell(inner);bindCommon();bindView();paintLogo();
+  applyBrand();root.innerHTML=shell(inner);bindCommon();bindView();paintLogo();paintCover();
 }
 function themeSeg(){const t=theme();return`<div class="seg" role="radiogroup" aria-label="الطابع">${[['light','فاتح'],['dark','داكن'],['site','خرساني']].map(([k,l])=>`<button role="radio" aria-checked="${t===k}" class="${t===k?'on':''}" data-theme-set="${k}">${l}</button>`).join('')}</div>`}
 
@@ -238,10 +246,33 @@ async function settingsView(){const c=S.con,can=S.role==='owner'||S.role==='mana
   return`<h1 class="h1">الإعدادات</h1>
   <div class="card"><h2 class="h2">كلمة المرور</h2><form id="pwf" class="fg" novalidate><label class="f">كلمة المرور الجديدة <small>8 أحرف على الأقل</small><input class="i" name="p1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">تأكيدها<input class="i" name="p2" type="password" autocomplete="new-password" required></label><div><button class="btn pri" type="submit">حفظ كلمة المرور</button></div></form></div>
   <div class="card"><h2 class="h2">الطابع</h2>${themeSeg()}<p class="mut" style="margin:8px 0 0">يُحفظ على هذا الجهاز.</p></div>
+  ${can?brandCard(c):''}
   <div class="card"><h2 class="h2">هوية المنشأة</h2><div class="row"><div data-logo style="width:72px;height:72px;border-radius:16px;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;overflow:hidden">${esc((c.name||'؟')[0])}</div>
   ${can?`<label class="btn">رفع الشعار<input type="file" class="sr" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>`:''}</div>
   <p class="mut" style="margin:10px 0 0">يظهر الشعار في لوحتك، وفي عروض الأسعار والتقارير لاحقاً.</p></div>
   ${c.status==='active'?await docsBlock(can):''}`}
+
+const MAINS=['#0F5A47','#1E3A5F','#6B1E2E','#2B2D31','#0E5E6F','#5A3E2B','#4B2E6B','#7A4B00'];
+const ACCS=['#F97316','#D4B26A','#E11D48','#0EA5E9','#22C55E','#A855F7'];
+function brandCard(c){const m=c.brand_color||'#0F5A47',a=c.accent_color||'#F97316';
+  return`<div class="card"><h2 class="h2">ألوان واجهتك وصورها</h2>
+  <div style="font-weight:700;font-size:14px;margin-bottom:8px">اللون الرئيسي <span class="mut" style="font-weight:400">للشريط العلوي والقائمة والأزرار</span></div>
+  <div class="row" id="mainSw">${MAINS.map(x=>`<button class="sw ${x.toLowerCase()===m.toLowerCase()?'on':''}" style="background:${x}" data-main="${x}" aria-label="اختيار اللون ${x}"></button>`).join('')}<label class="row" style="gap:6px;font-size:13px">لون آخر<input type="color" id="mainC" value="${esc(m)}"></label></div>
+  <div style="font-weight:700;font-size:14px;margin:14px 0 8px">لون التمييز <span class="mut" style="font-weight:400">لما يجري الآن وشريط الإنجاز</span></div>
+  <div class="row" id="accSw">${ACCS.map(x=>`<button class="sw ${x.toLowerCase()===a.toLowerCase()?'on':''}" style="background:${x}" data-acc="${x}" aria-label="اختيار اللون ${x}"></button>`).join('')}<label class="row" style="gap:6px;font-size:13px">لون آخر<input type="color" id="accC" value="${esc(a)}"></label></div>
+  <div style="font-weight:700;font-size:14px;margin:16px 0 8px">صورة الواجهة <span class="mut" style="font-weight:400">تظهر خلف الشعار في الأعلى، مثل صورة لأحد مشاريعك</span></div>
+  <div class="row"><label class="btn">${c.cover_path?'تغيير الصورة':'رفع صورة'}<input type="file" class="sr" accept="image/png,image/jpeg,image/webp" data-up="cover"></label>${c.cover_path?'<button class="btn dan" id="rmCover">إزالة الصورة</button>':''}</div>
+  <div class="row" style="margin-top:16px"><button class="btn pri" id="saveBrand">حفظ الألوان</button><button class="btn" id="resetBrand">الألوان الأصلية</button></div></div>`}
+function bindBrand(){const mc=$('#mainC');if(!mc)return;let m=mc.value,a=$('#accC').value;
+  const prev=()=>{const r=document.documentElement.style;r.setProperty('--g',m);if(theme()==='light')r.setProperty('--acc',m);r.setProperty('--hot',a);
+    root.querySelectorAll('[data-main]').forEach(b=>b.classList.toggle('on',b.dataset.main.toLowerCase()===m.toLowerCase()));root.querySelectorAll('[data-acc]').forEach(b=>b.classList.toggle('on',b.dataset.acc.toLowerCase()===a.toLowerCase()))};
+  root.querySelectorAll('[data-main]').forEach(b=>b.onclick=()=>{m=b.dataset.main;mc.value=m;prev()});
+  root.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{a=b.dataset.acc;$('#accC').value=a;prev()});
+  mc.oninput=()=>{m=mc.value;prev()};$('#accC').oninput=e=>{a=e.target.value;prev()};
+  const save=async(bm,ba)=>{if(bm&&lum(bm)>.4){toast('اللون الرئيسي فاتح جداً، والكتابة البيضاء لن تُقرأ عليه. اختر لوناً أغمق.',1);return}
+    const u=await sb.from('contractors').update({brand_color:bm,accent_color:ba}).eq('id',S.con.id);if(u.error){toast('تعذّر الحفظ',1);return}S.con.brand_color=bm;S.con.accent_color=ba;toast('تم حفظ ألوان واجهتك');render()};
+  $('#saveBrand').onclick=()=>save(m,a);$('#resetBrand').onclick=()=>save(null,null);
+  const rc=$('#rmCover');if(rc)rc.onclick=async()=>{const u=await sb.from('contractors').update({cover_path:null}).eq('id',S.con.id);if(u.error){toast('تعذّر الحفظ',1);return}S.con.cover_path=null;toast('أُزيلت الصورة');render()}}
 
 /* ---------- owner ---------- */
 async function ownerView(){
@@ -269,6 +300,7 @@ async function loadDocs(cid,el){const{data}=await sb.from('contractor_documents'
 
 function bindView(){
   const pwf=$('#pwf');if(pwf)pwf.onsubmit=async e=>{e.preventDefault();const a=pwf.p1.value,b=pwf.p2.value;if(a.length<8){toast('كلمة المرور 8 أحرف على الأقل',1);return}if(a!==b){toast('التأكيد لا يطابق كلمة المرور',1);return}const btn=pwf.querySelector('button');btn.disabled=true;const r=await sb.auth.updateUser({password:a});btn.disabled=false;if(r.error){toast('تعذّر الحفظ، جرّب كلمة أقوى',1);return}pwf.reset();toast('تم تغيير كلمة المرور')};
+  bindBrand();
   root.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
   root.querySelectorAll('[data-otab]').forEach(b=>b.onclick=()=>{S.ownerTab=b.dataset.otab;render()});
   root.querySelectorAll('details[data-docs]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.l){d.dataset.l=1;loadDocs(d.dataset.docs,d.querySelector('[data-docl]'))}}));
@@ -284,6 +316,7 @@ function bindView(){
     const up=await sb.storage.from('kyc').upload(path,f,{contentType:f.type});if(up.error){toast('تعذّر الرفع',1);return}
     const ins=await sb.from('contractor_documents').insert({contractor_id:S.con.id,kind,path,uploaded_by:S.user.id});if(ins.error){toast('تعذّر الحفظ',1);return}
     if(kind==='logo'){const u=await sb.from('contractors').update({logo_path:path}).eq('id',S.con.id);if(!u.error)S.con.logo_path=path}
+    if(kind==='cover'){const u=await sb.from('contractors').update({cover_path:path}).eq('id',S.con.id);if(!u.error)S.con.cover_path=path}
     toast('تم الرفع');render()});
 }
 

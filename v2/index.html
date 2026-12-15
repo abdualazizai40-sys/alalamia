@@ -125,13 +125,13 @@ function authView(mode){
 }
 function loginForm(){return`<h1 class="h1" style="margin-bottom:4px">تسجيل الدخول</h1><p class="mut" style="margin:0 0 16px">برقم الجوال وكلمة المرور.</p>
   <form id="lf" class="fg" style="grid-template-columns:1fr" novalidate>
-  <label class="f">رقم الجوال<input class="i" name="phone" inputmode="numeric" autocomplete="username" placeholder="05xxxxxxxx" maxlength="10" required></label>
+  <label class="f">رقم الجوال<input class="i" name="phone" inputmode="numeric" autocomplete="username" placeholder="05xxxxxxxx" maxlength="15" required></label>
   <label class="f">كلمة المرور<input class="i" name="pw" type="password" autocomplete="current-password" required></label>
   <div id="lerr" class="note e" hidden></div>
   <button class="btn pri" type="submit">دخول</button></form>
   <p class="mut" style="margin:16px 0 0;text-align:center">مقاول جديد؟ <a href="#register">سجّل منشأتك</a></p>`}
 function bindLogin(){$('#lf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button'),er=$('#lerr');er.hidden=true;
-  const ph=f.phone.value.trim(),pw=f.pw.value;if(!/^05\d{8}$/.test(ph)){er.textContent='اكتب رقم الجوال كاملاً، يبدأ بـ 05 ومن 10 أرقام.';er.hidden=false;return}
+  const ph=f.phone.value.replace(/\D/g,''),pw=f.pw.value;if(!/^0\d{8,14}$/.test(ph)){er.textContent='اكتب رقم الجوال كاملاً بالأرقام، يبدأ بـ 0.';er.hidden=false;return}
   b.disabled=true;b.textContent='جارٍ الدخول…';
   let r=await sb.auth.signInWithPassword({email:ph+'@alalamia.app',password:pw});
   if(r.error)r=await sb.auth.signInWithPassword({email:ph+'@binaa.app',password:pw});

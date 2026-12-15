@@ -79,6 +79,10 @@ input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--acc);outli
 .cv{background-size:cover!important;background-position:center!important}.cv .bld{display:none}
 .sw{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--ink)}
 input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--card);cursor:pointer}
+.dt{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-sizing:border-box}
+@keyframes pl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--hot) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}.pulse{animation:pl 1.6s ease-out infinite}
+.sec{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.sec:first-child{border-top:0}.sec.cur{background:color-mix(in srgb,var(--hot) 8%,transparent);margin:0 -16px;padding:10px 16px}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -218,19 +222,22 @@ async function render(){
   if(S.view==='owner')inner=await ownerView();
   else if(S.view==='status')inner=await statusView();
   else if(S.view==='settings')inner=await settingsView();
-  else if(S.view==='projects'||S.view==='tasks')inner=soonView();
-  else inner=homeView();
-  applyBrand();root.innerHTML=shell(inner);bindCommon();bindView();paintLogo();paintCover();
+  else if(S.view==='projects')inner=await projectsView();
+  else if(S.view==='newproj')inner=newProjView();
+  else if(S.view==='proj')inner=await projView();
+  else if(S.view==='tasks')inner=soonView();
+  else inner=await homeView();
+  const keep=S.view===S._lv&&S.pid===S._lp?window.scrollY:0;S._lv=S.view;S._lp=S.pid;applyBrand();root.innerHTML=shell(inner);window.scrollTo(0,keep);bindCommon();bindView();paintLogo();paintCover();
 }
 function themeSeg(){const t=theme();return`<div class="seg" role="radiogroup" aria-label="الطابع">${[['light','فاتح'],['dark','داكن'],['site','خرساني']].map(([k,l])=>`<button role="radio" aria-checked="${t===k}" class="${t===k?'on':''}" data-theme-set="${k}">${l}</button>`).join('')}</div>`}
 
 /* ---------- contractor ---------- */
-function homeView(){const name=(S.user.user_metadata&&S.user.user_metadata.full_name)||'';
+async function homeView(){const name=(S.user.user_metadata&&S.user.user_metadata.full_name)||'';const pc=await sb.from('v2_projects').select('id',{count:'exact',head:true}).eq('contractor_id',S.con.id).eq('status','active');const np=pc.count||0;
   return`<div class="row sp"><div><div class="mut">${name?'مرحباً، '+esc(name.split(' ')[0]):'مرحباً'}</div><h1 class="h1">لوحة المقاول</h1></div><div style="min-width:240px">${themeSeg()}</div></div>
-  <div class="grid"><div class="card kpi"><b>0</b><span>مشاريع جارية</span></div><div class="card kpi"><b>0</b><span>مهام تنتظرك</span></div><div class="card kpi"><b>0</b><span>ملاحظات مفتوحة</span></div></div>
-  <div class="card"><h2 class="h2">ابدأ أول مشروع</h2><p class="mut" style="margin:0 0 12px">حسابك مفعّل. المرحلة القادمة من البناء تضيف المشاريع بأقسامها الكاملة، من تجهيز الموقع حتى المخالصة.</p>
-  <div style="height:10px;background:var(--track);border-radius:6px;overflow:hidden;display:flex"><div style="width:18%;display:flex"><div style="flex:1;background:var(--acc)"></div><div class="strip" style="width:28px"></div></div></div>
-  <div class="mut" style="margin-top:6px">أساس المنصة جاهز · المرحلة 1 من 5</div></div>`}
+  <div class="grid"><button class="card kpi" data-v="projects" style="text-align:right;cursor:pointer;font:inherit;color:inherit"><b>${np}</b><span>مشاريع جارية</span></button><div class="card kpi"><b>0</b><span>مهام تنتظرك</span></div><div class="card kpi"><b>0</b><span>ملاحظات مفتوحة</span></div></div>
+  <div class="card"><h2 class="h2">${np?'مشاريعك':'ابدأ أول مشروع'}</h2><p class="mut" style="margin:0 0 12px">${np?'افتح المشاريع لترى أقسام كل مشروع وأين وصل.':'أضف مشروعك الأول، فيبني النظام أقسامه كاملة بالترتيب، من تجهيز الموقع حتى المخالصة.'}</p><div class="row" style="margin-bottom:12px">${isMgr()?'<button class="btn pri" data-v="newproj">+ مشروع جديد</button>':''}<button class="btn" data-v="projects">المشاريع</button></div>
+  <div style="height:10px;background:var(--track);border-radius:6px;overflow:hidden;display:flex"><div style="width:32%;display:flex"><div style="flex:1;background:var(--acc)"></div><div class="strip" style="width:28px"></div></div></div>
+  <div class="mut" style="margin-top:6px">المنصة: المرحلة 2 من 5 · الأقسام وشريط التتبع</div></div>`}
 function soonView(){return`<div class="card"><h1 class="h1" style="margin-bottom:6px">${S.view==='projects'?'المشاريع':'المهام'}</h1><p class="mut" style="margin:0">تأتي في المرحلة الثانية من البناء، مع محرّك الأقسام وبطاقات المهام.</p></div>`}
 async function docsBlock(editable){
   const{data:docs}=await sb.from('contractor_documents').select('*').eq('contractor_id',S.con.id).order('created_at');
@@ -251,6 +258,187 @@ async function settingsView(){const c=S.con,can=S.role==='owner'||S.role==='mana
   ${can?`<label class="btn">رفع الشعار<input type="file" class="sr" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>`:''}</div>
   <p class="mut" style="margin:10px 0 0">يظهر الشعار في لوحتك، وفي عروض الأسعار والتقارير لاحقاً.</p></div>
   ${c.status==='active'?await docsBlock(can):''}`}
+
+/* ---------- projects: section templates ---------- */
+const FL=['الدور الأرضي','الدور الأول','الدور الثاني'];
+function buildSections(p){
+  const out=[];let n=0;
+  const add=(phase,title,kind,o={})=>{n++;out.push({num:String(n),phase,title,kind,grp:o.grp||null,meta:o.meta||{}})};
+  const pre=(title)=>out.push({num:null,phase:'ما قبل التنفيذ',title,kind:'milestone',grp:null,meta:{}});
+  pre('توقيع العقد وجدول الدفعات');pre('رفع تأمين العيوب الخفية');pre('صدور الرخصة');pre('المباشرة بعد 5 أيام عمل');
+  const F='الأساسات',an=p.annex==='ground'?{note:'تشمل عناصر الملحق الأرضي'}:{};
+  add(F,'تجهيز الموقع: الساتر واللوحة والخزان','work');
+  add(F,'الحفر وتحقق المساح','work');
+  add(F,'الرش والدك','work');
+  add(F,'اختبار دمك التربة','test',{meta:{optional:true}});
+  add(F,'الإحلال','work',{meta:{optional:true}});
+  add(F,'مشوار تنزيل الخشب وفحصه','orders');
+  add(F,'الخنزيرة وقوالب صبة النظافة','work',{meta:{engineer:true}});
+  add(F,'صبة النظافة','pour');
+  add(F,'القواعد والرقاب: الحديد والنجارة','work',{meta:{engineer:true,insurance:true,...an}});
+  add(F,'صب القواعد','pour',{meta:an});
+  add(F,'رش معالجة القواعد','cure');
+  add(F,'فك خشب القواعد','strip');
+  add(F,'فحص القواعد','inspect');
+  add(F,'نجارة رقاب المنزل','work',{meta:{engineer:true}});
+  add(F,'صب الرقاب','pour');
+  add(F,'رش معالجة الرقاب','cure');
+  add(F,'فك خشب الرقاب','strip');
+  add(F,'فحص الرقاب','inspect');
+  add(F,'طلبات السور السفلي','orders');
+  add(F,'استلام طلبات السور السفلي','receive');
+  add(F,'بناء السور السفلي','work');
+  add(F,'رقاب السور وميدة السور','work',{meta:{engineer:true}});
+  add(F,'صب رقاب السور والميدة','pour');
+  add(F,'رش معالجة رقاب السور والميدة','cure');
+  add(F,'فك خشب رقاب السور والميدة','strip');
+  add(F,'فحص رقاب السور والميدة','inspect');
+  add(F,'طلبات عزل الأساسات','orders');
+  add(F,'تنفيذ العزل','work');
+  add(F,'طلبات الدفان','orders');
+  add(F,'مراحل الدفان','work');
+  add(F,'صنفرة أشاير الرقاب','work',{meta:{optional:true}});
+  const M='ميدة المنزل';
+  add(M,'طلبات ميدة المنزل والسباكة والكهرباء','orders');
+  add(M,'استلام طلبات الميدة','receive');
+  add(M,'بناء كرسي الميدة','work');
+  add(M,'أعمال الميدة: النجار والحداد والسباك والكهربائي','work',{meta:{engineer:true}});
+  add(M,'صب ميدة المنزل','pour');
+  add(M,'رش معالجة الميدة','cure');
+  add(M,'فك خشب الميدة','strip');
+  add(M,'فحص الميدة','inspect');
+  add(M,'طلبات الدفان','orders');
+  add(M,'مراحل الدفان','work');
+  add(M,'صنفرة أشاير الأعمدة','work',{meta:{optional:true}});
+  for(let f=0;f<p.floors;f++){const P=FL[f],last=f===p.floors-1,a2=f===0&&p.annex==='ground'?{note:'تشمل عناصر الملحق الأرضي'}:{};
+    add(P,'طلبات الأعمدة','orders');
+    add(P,'استلام طلبات الأعمدة','receive');
+    add(P,'أعمال الأعمدة: الحديد ثم القوالب','work',{meta:{engineer:true,insurance:true,...a2}});
+    add(P,'صب الأعمدة','pour');
+    add(P,'رش معالجة الأعمدة','cure');
+    add(P,'فك خشب الأعمدة','strip');
+    add(P,'فحص الأعمدة','inspect',{meta:{engineer:true}});
+    add(P,'قرار المهندس بالمسار','decision',{meta:{floor:f}});
+    const b=`b${f}`,r=`r${f}`;
+    add(P,'طلبات البناء','orders',{grp:b});
+    add(P,'استلام طلبات البناء','receive',{grp:b});
+    add(P,'بناء البلك','work',{grp:b,meta:{engineer:true}});
+    add(P,last?'طلبات السقف وتصريف الأمطار':'طلبات السقف','orders',{grp:r});
+    add(P,'استلام طلبات السقف','receive',{grp:r});
+    add(P,last?'أعمال السقف والجسر المقلوب وتصريف الأمطار':'أعمال السقف','work',{grp:r,meta:{engineer:true,insurance:true,...a2}});
+    add(P,'اختبار خرسانة السقف','test',{grp:r,meta:{optional:true}});
+    add(P,'صب السقف','pour',{grp:r});
+    add(P,'رش معالجة السقف','cure',{grp:r});
+    add(P,'فك خشب السقف','strip',{grp:r,meta:{roof:true}});
+    add(P,'فحص السقف','inspect',{grp:r});
+  }
+  const T='بيت الدرج والستارة والسور',up=p.annex==='upper'?{note:'تشمل عناصر الملحق العلوي'}:{};
+  add(T,'طلبات أعمدة بيت الدرج وزوايا الستارة والجسر المقلوب','orders',{meta:up});
+  add(T,'استلام الطلبات','receive');
+  add(T,'الأعمال: الحديد والقوالب وتصريف المطر','work',{meta:{engineer:true,...up}});
+  add(T,'الصبة المجمّعة الأولى','pour');
+  add(T,'رش المعالجة','cure');
+  add(T,'فك الخشب','strip');
+  add(T,'الفحص','inspect');
+  add(T,'طلبات بناء بيت الدرج والستارة والسور','orders',{meta:up});
+  add(T,'استلام طلبات البناء','receive');
+  add(T,'بناء بيت الدرج والستارة والسور','work',{meta:{engineer:true}});
+  add(T,'طلبات سقف بيت الدرج وأعمدة السور والستارة والكورنيش','orders',{meta:up});
+  add(T,'استلام الطلبات','receive');
+  add(T,'الأعمال: النجار والحداد والكهربائي والسباك','work',{meta:{engineer:true}});
+  add(T,'الصبة المجمّعة الثانية','pour');
+  add(T,'رش المعالجة','cure');
+  add(T,'فك الخشب','strip',{meta:{roof:true}});
+  add(T,'الفحص','inspect');
+  const H='التسليم';
+  add(H,'الفحص النهائي قبل التسليم','inspect',{meta:{engineer:true}});
+  add(H,'التنظيف ومحضر التسليم','milestone');
+  add(H,'المخالصة النهائية','milestone');
+  const X='أعمال ملحقة';
+  if(p.tank_by==='contractor')['أعمال المباني','صبة النظافة','اللياسة','أساس العزل','رولات العزل','حديد اللبشة والحوائط مع الووتر ستوب','صب اللبشة','صب الحوائط','صب السقف','اختبار الامتلاء'].forEach((t,i)=>out.push({num:'خ'+(i+1),phase:X,title:'الخزان: '+t,kind:'work',grp:null,meta:{}}));
+  else if(p.tank_by==='client')out.push({num:'خ',phase:X,title:'الخزان الأرضي: خارج نطاق المقاول','kind':'work',grp:null,meta:{outside:true}});
+  if(p.septic_by==='contractor')['الحفر','القاعدة الشريطية','صب القاعدة الشريطية','بناء البلك','صب الأعمدة','التلييس من الداخل','صب السقف مع فتحة 60×60'].forEach((t,i)=>out.push({num:'ب'+(i+1),phase:X,title:'البيارة: '+t,kind:'work',grp:null,meta:{}}));
+  else if(p.septic_by==='client')out.push({num:'ب',phase:X,title:'البيارة: خارج نطاق المقاول','kind':'work',grp:null,meta:{outside:true}});
+  return out.map((s,i)=>({...s,seq:(i+1)*10,state:s.meta.outside?'na':'pending'}));
+}
+const KIND_L={orders:'طلبات',receive:'استلام',work:'تنفيذ',pour:'صبة',cure:'معالجة',strip:'فك',inspect:'فحص',test:'اختبار',decision:'قرار',milestone:'محطة'};
+/* ---------- projects: views ---------- */
+const isMgr=()=>S.role==='owner'||S.role==='manager';
+const SST={pending:'',done:'منجز',na:'غير مطلوب',skipped:'مُتجاوَز بقرار',problem:'مشكلة'};
+function currentOf(secs){return secs.find(s=>s.state==='pending'||s.state==='problem')}
+function progOf(secs){const t=secs.length||1,d=secs.filter(s=>s.state!=='pending'&&s.state!=='problem').length;return{d,t,pct:Math.round(d/t*100)}}
+async function projectsView(){
+  const{data:ps,error}=await sb.from('v2_projects').select('*').eq('contractor_id',S.con.id).order('created_at',{ascending:false});
+  if(error)return`<div class="note e">تعذّر التحميل: ${esc(error.message)}</div>`;
+  const ids=(ps||[]).map(p=>p.id);let secs=[];
+  if(ids.length){const r=await sb.from('v2_sections').select('project_id,seq,num,title,state').in('project_id',ids).order('seq');secs=r.data||[]}
+  return`<div class="row sp"><h1 class="h1">المشاريع</h1>${isMgr()?'<button class="btn pri" data-v="newproj">+ مشروع جديد</button>':''}</div>
+  ${(ps||[]).length?(ps||[]).map(p=>{const ss=secs.filter(s=>s.project_id===p.id),pr=progOf(ss),cur=currentOf(ss);
+    return`<button class="card" data-proj="${p.id}" style="text-align:right;cursor:pointer;width:100%;font:inherit;color:inherit">
+    <div class="row sp"><div><div class="mut">مشروع ${esc(p.code)}${p.city?' · '+esc(p.city):''}</div><div style="font-size:18px;font-weight:800">${esc(p.name)}</div></div><div style="font-size:24px;font-weight:800;color:var(--acc)">${pr.pct}٪</div></div>
+    <div style="height:10px;background:var(--track);border-radius:6px;overflow:hidden;display:flex;margin-top:10px"><div style="width:${pr.pct}%;display:flex;min-width:${pr.pct?28:0}px"><div style="flex:1;background:var(--acc)"></div>${pr.pct<100?'<div class="strip" style="width:28px"></div>':''}</div></div>
+    <div class="mut" style="margin-top:6px">${cur?`الحالي: ${cur.num?'القسم '+esc(cur.num)+' · ':''}${esc(cur.title)}`:'اكتملت كل الأقسام'}</div></button>`}).join('')
+  :`<div class="card"><h2 class="h2">لا توجد مشاريع بعد</h2><p class="mut" style="margin:0 0 12px">أضف مشروعك الأول، فيبني النظام أقسامه كاملة بالترتيب حسب شكله.</p>${isMgr()?'<button class="btn pri" data-v="newproj">+ مشروع جديد</button>':''}</div>`}`}
+function newProjView(){
+  const opt=(n,v,l,c)=>`<label class="row" style="gap:8px;min-height:44px;font-size:15px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);cursor:pointer"><input type="radio" name="${n}" value="${v}" ${c?'checked':''} style="width:20px;height:20px">${l}</label>`;
+  return`<div class="row sp"><h1 class="h1">مشروع جديد</h1><button class="btn" data-v="projects">إلغاء</button></div>
+  <form id="npf" class="card" novalidate style="display:flex;flex-direction:column;gap:18px">
+  <div class="fg">
+   <label class="f">اسم المشروع<input class="i" name="name" required maxlength="120" placeholder="فيلا دورين وملحق"></label>
+   <label class="f">اسم العميل<input class="i" name="client" maxlength="120"></label>
+   <label class="f">جوال العميل <small>اختياري</small><input class="i" name="cphone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx"></label>
+   <label class="f">المدينة<input class="i" name="city" maxlength="60" value="${esc(S.con.city||'')}"></label>
+   <label class="f">الحي أو رقم القطعة <small>اختياري</small><input class="i" name="loc" maxlength="160"></label>
+   <label class="f">رقم الرخصة <small>اختياري، يُضاف لاحقاً</small><input class="i" name="permit" maxlength="40"></label>
+   <label class="f">تاريخ الرخصة <small>اختياري</small><input class="i" name="pdate" type="date"></label>
+  </div>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="h2">عدد الأدوار</legend><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${opt('floors',1,'دور واحد',1)}${opt('floors',2,'دوران')}${opt('floors',3,'ثلاثة أدوار')}</div></fieldset>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="h2">الملحق</legend><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${opt('annex','none','بدون ملحق',1)}${opt('annex','ground','ملحق أرضي')}${opt('annex','upper','ملحق علوي')}</div></fieldset>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="h2">الخزان الأرضي</legend><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${opt('tank','contractor','مع المقاول',1)}${opt('tank','client','ينفذه العميل')}${opt('tank','none','لا يوجد')}</div></fieldset>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="h2">البيارة</legend><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${opt('septic','contractor','مع المقاول',1)}${opt('septic','client','ينفذها العميل')}${opt('septic','none','لا توجد')}</div></fieldset>
+  <div class="note w" id="npc"></div>
+  <div id="nperr" class="note e" hidden></div>
+  <button class="btn pri" type="submit">إنشاء المشروع</button></form>`}
+function npCount(){const f=$('#npf');if(!f)return;const p={floors:+f.floors.value,annex:f.annex.value,tank_by:f.tank.value,septic_by:f.septic.value};const s=buildSections(p),num=s.filter(x=>/^\d+$/.test(x.num||'')).length,ext=s.filter(x=>x.phase==='أعمال ملحقة'&&x.state!=='na').length;
+  $('#npc').innerHTML=`سيبني النظام <b>${num} قسماً</b> مرقّماً للمبنى${ext?`، و<b>${ext} خطوة</b> للأعمال الملحقة`:''}، و4 محطات قبل التنفيذ.`}
+async function projView(){
+  const[{data:p},{data:secs}]=await Promise.all([sb.from('v2_projects').select('*').eq('id',S.pid).single(),sb.from('v2_sections').select('*').eq('project_id',S.pid).order('seq')]);
+  if(!p)return`<div class="note e">المشروع غير موجود.</div><button class="btn" data-v="projects">رجوع</button>`;
+  S.secs=secs||[];const pr=progOf(S.secs),cur=currentOf(S.secs);const dn=S.secs.filter(x=>x.state==='done'&&x.kind!=='decision').sort((a,b)=>new Date(b.done_at)-new Date(a.done_at));const lastDone=dn[0]&&dn[0].id;
+  const phases=[...new Set(S.secs.map(s=>s.phase))];const curPhase=cur?cur.phase:null;
+  const dot=s=>{const c=cur&&s.id===cur.id;if(s.state==='done')return'<span class="dt" style="background:#2F8F62;color:#fff">✓</span>';if(s.state==='na')return'<span class="dt" style="border:1px dashed var(--mut)"></span>';if(s.state==='skipped')return'<span class="dt" style="background:#FFF1E0;color:#B36200;border:1px solid #F3D6A8">!</span>';if(s.state==='problem')return'<span class="dt" style="background:#FDECEC;color:#A32020">×</span>';return c?'<span class="dt pulse" style="background:var(--hot)"></span>':'<span class="dt" style="border:2px solid var(--line)"></span>'};
+  const tags=s=>[s.meta&&s.meta.engineer?'المهندس':'',s.meta&&s.meta.insurance?'التأمين':'',s.meta&&s.meta.optional?'اختياري':'',s.meta&&s.meta.note?s.meta.note:''].filter(Boolean).map(t=>`<span class="pill" style="background:var(--track);color:var(--mut);font-weight:700">${esc(t)}</span>`).join(' ');
+  const row=s=>{const c=cur&&s.id===cur.id,mut=s.state==='na';
+    return`<div class="sec ${c?'cur':''}" id="s-${s.id}">${dot(s)}<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:${c?800:600};${mut?'color:var(--mut)':''}">${s.num?`<span class="mut" style="font-weight:700">${esc(s.num)}.</span> `:''}${esc(s.title)}</div>
+    <div class="row" style="gap:6px;margin-top:2px">${s.state!=='pending'?`<span class="mut">${SST[s.state]}${s.done_at&&s.state==='done'?' · '+fmtD(s.done_at):''}</span>`:''}${tags(s)}${s.note?`<span class="mut">· ${esc(s.note)}</span>`:''}</div>
+    ${isMgr()&&s.kind==='decision'&&s.state==='pending'?`<div class="row" style="margin-top:8px"><button class="btn sm pri" data-path="a" data-sid="${s.id}">البلك قبل السقف</button><button class="btn sm" data-path="b" data-sid="${s.id}">السقف قبل البلك</button></div>`:''}</div>
+    ${isMgr()&&s.kind!=='decision'?`<div class="row" style="gap:6px;flex:none">${(s.state==='pending'||s.state==='problem')?`${c?`<button class="btn sm pri" data-st="done" data-sid="${s.id}">تم</button>`:''}${s.meta&&s.meta.optional?`<button class="btn sm" data-st="na" data-sid="${s.id}">غير مطلوب</button>`:''}`:(s.id===lastDone||s.state==='na')&&!(s.meta&&s.meta.outside)?`<button class="btn sm" data-st="pending" data-sid="${s.id}">تراجع</button>`:''}</div>`:''}</div>`};
+  return`<div class="row sp"><button class="btn sm" data-v="projects">→ المشاريع</button>${isMgr()?`<button class="btn sm dan" id="delProj">حذف المشروع</button>`:''}</div>
+  <div class="card"><div class="row sp"><div><div class="mut">مشروع ${esc(p.code)}${p.city?' · '+esc(p.city):''}${p.client_name?' · '+esc(p.client_name):''}</div><h1 class="h1">${esc(p.name)}</h1></div><div style="font-size:30px;font-weight:800;color:var(--acc)">${pr.pct}٪</div></div>
+  <div style="height:12px;background:var(--track);border-radius:6px;overflow:hidden;display:flex;margin-top:12px"><div style="width:${pr.pct}%;min-width:${pr.pct?28:0}px;display:flex"><div style="flex:1;background:var(--acc)"></div>${pr.pct<100?'<div class="strip" style="width:28px"></div>':''}</div></div>
+  <div class="row sp mut" style="margin-top:6px"><span>${pr.d} من ${pr.t}</span><span>${p.floors===1?'دور واحد':p.floors===2?'دوران':'ثلاثة أدوار'}${p.annex==='ground'?' وملحق أرضي':p.annex==='upper'?' وملحق علوي':''}${p.permit_no?' · رخصة '+esc(p.permit_no):''}</span></div>
+  ${cur?`<div class="note w" style="margin-top:12px">الحالي: <b>${cur.num?'القسم '+esc(cur.num)+' · ':''}${esc(cur.title)}</b></div>`:''}</div>
+  <div class="row mut" style="gap:14px;font-size:13px"><span class="row" style="gap:6px"><span class="dt" style="background:#2F8F62;color:#fff;width:16px;height:16px;font-size:10px">✓</span>منجز</span><span class="row" style="gap:6px"><span class="dt" style="background:var(--hot);width:16px;height:16px"></span>جارٍ الآن</span><span class="row" style="gap:6px"><span class="dt" style="border:1px dashed var(--mut);width:16px;height:16px"></span>غير مطلوب</span><span class="row" style="gap:6px"><span class="dt" style="background:#FFF1E0;border:1px solid #F3D6A8;width:16px;height:16px"></span>مُتجاوَز بقرار</span></div>
+  ${phases.map(ph=>{const ss=S.secs.filter(s=>s.phase===ph),pp=progOf(ss);return`<details class="card" ${ph===curPhase?'open':''} style="padding:0"><summary style="cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;min-height:52px"><span>${esc(ph)}</span><span class="mut" style="font-weight:700">${pp.d} من ${pp.t}</span></summary><div style="padding:0 16px 8px">${ss.map(row).join('')}</div></details>`}).join('')}`}
+async function createProject(f){
+  const p={name:f.name.value.trim(),client_name:f.client.value.trim()||null,client_phone:f.cphone.value.trim()||null,city:f.city.value.trim()||null,location:f.loc.value.trim()||null,permit_no:f.permit.value.trim()||null,permit_date:f.pdate.value||null,floors:+f.floors.value,annex:f.annex.value,tank_by:f.tank.value,septic_by:f.septic.value,contractor_id:S.con.id,created_by:S.user.id};
+  if(p.name.length<2)return'اكتب اسم المشروع.';
+  if(p.client_phone&&!/^05\d{8}$/.test(p.client_phone))return'جوال العميل يبدأ بـ 05 ومن 10 أرقام.';
+  const{count}=await sb.from('v2_projects').select('id',{count:'exact',head:true}).eq('contractor_id',S.con.id);
+  p.code=String(1001+(count||0));
+  const ins=await sb.from('v2_projects').insert(p).select('id').single();if(ins.error)return'تعذّر إنشاء المشروع: '+ins.error.message;
+  const rows=buildSections(p).map(s=>({...s,project_id:ins.data.id}));
+  const r2=await sb.from('v2_sections').insert(rows);if(r2.error){await sb.from('v2_projects').delete().eq('id',ins.data.id);return'تعذّر بناء الأقسام: '+r2.error.message}
+  S.pid=ins.data.id;return null}
+async function setState(sid,st){const s=S.secs.find(x=>x.id===sid);if(!s)return;
+  const r=await sb.from('v2_sections').update({state:st,done_at:st==='pending'?null:new Date().toISOString(),done_by:st==='pending'?null:S.user.id,updated_at:new Date().toISOString()}).eq('id',sid);
+  if(r.error){toast('تعذّر الحفظ',1);return}render()}
+async function decidePath(sid,path){const d=S.secs.find(x=>x.id===sid);if(!d)return;const f=d.meta.floor;
+  const b=S.secs.filter(s=>s.grp==='b'+f),r=S.secs.filter(s=>s.grp==='r'+f);const first=path==='a'?b:r,second=path==='a'?r:b;
+  const start=d.seq+1;const ord=[...first,...second];const nums=[...b,...r].map(s=>+s.num).sort((x,y)=>x-y);
+  const ups=ord.map((s,i)=>sb.from('v2_sections').update({seq:start+i,num:String(nums[i])}).eq('id',s.id));
+  ups.push(sb.from('v2_sections').update({state:'done',done_at:new Date().toISOString(),done_by:S.user.id,note:path==='a'?'البلك قبل السقف':'السقف قبل البلك'}).eq('id',sid));
+  const res=await Promise.all(ups);if(res.some(x=>x.error)){toast('تعذّر حفظ القرار',1)}else toast('رُتّبت الأقسام حسب المسار');render()}
 
 const MAINS=['#0F5A47','#1E3A5F','#6B1E2E','#2B2D31','#0E5E6F','#5A3E2B','#4B2E6B','#7A4B00'];
 const ACCS=['#F97316','#D4B26A','#E11D48','#0EA5E9','#22C55E','#A855F7'];
@@ -301,6 +489,11 @@ async function loadDocs(cid,el){const{data}=await sb.from('contractor_documents'
 function bindView(){
   const pwf=$('#pwf');if(pwf)pwf.onsubmit=async e=>{e.preventDefault();const a=pwf.p1.value,b=pwf.p2.value;if(a.length<8){toast('كلمة المرور 8 أحرف على الأقل',1);return}if(a!==b){toast('التأكيد لا يطابق كلمة المرور',1);return}const btn=pwf.querySelector('button');btn.disabled=true;const r=await sb.auth.updateUser({password:a});btn.disabled=false;if(r.error){toast('تعذّر الحفظ، جرّب كلمة أقوى',1);return}pwf.reset();toast('تم تغيير كلمة المرور')};
   bindBrand();
+  root.querySelectorAll('[data-proj]').forEach(b=>b.onclick=()=>{S.pid=b.dataset.proj;S.view='proj';render()});
+  const npf=$('#npf');if(npf){npCount();npf.addEventListener('change',npCount);npf.onsubmit=async e=>{e.preventDefault();const btn=npf.querySelector('button[type=submit]'),er=$('#nperr');er.hidden=true;btn.disabled=true;btn.textContent='جارٍ الإنشاء…';const m=await createProject(npf);if(m){btn.disabled=false;btn.textContent='إنشاء المشروع';er.textContent=m;er.hidden=false;return}toast('أُنشئ المشروع وبُنيت أقسامه');S.view='proj';render()}}
+  root.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{b.disabled=true;setState(b.dataset.sid,b.dataset.st)});
+  root.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>{if(confirm(b.dataset.path==='a'?'اعتماد المسار: البلك قبل السقف؟':'اعتماد المسار: السقف قبل البلك؟'))decidePath(b.dataset.sid,b.dataset.path)});
+  const dp=$('#delProj');if(dp)dp.onclick=async()=>{if(!confirm('حذف المشروع وكل أقسامه نهائياً؟ لا يمكن التراجع.'))return;const r=await sb.from('v2_projects').delete().eq('id',S.pid);if(r.error){toast('تعذّر الحذف',1);return}toast('حُذف المشروع');S.view='projects';render()};
   root.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
   root.querySelectorAll('[data-otab]').forEach(b=>b.onclick=()=>{S.ownerTab=b.dataset.otab;render()});
   root.querySelectorAll('details[data-docs]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.l){d.dataset.l=1;loadDocs(d.dataset.docs,d.querySelector('[data-docl]'))}}));

@@ -28,9 +28,9 @@ a{color:var(--acc)}
 .band{display:none;background:var(--g);color:#fff;padding:16px 20px 18px;position:relative;overflow:hidden}
 .bnav{display:none}
 @media (max-width:899px){.side{display:none}.band{display:block}.bnav{display:grid;grid-template-columns:repeat(4,1fr);position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}.content{padding:16px}}
-.wm{position:relative;display:inline-block;line-height:1;align-self:flex-start}
-.wm b{font-size:38px;font-weight:800}
-.wm i{position:absolute;left:20px;top:11px;font-style:normal;font-size:12px;font-weight:700;color:var(--gl)}
+.wm{position:relative;display:inline-flex;align-items:flex-end;line-height:1;font-size:38px;font-weight:800;align-self:flex-start;color:#fff;direction:rtl}
+.wm .bar{position:relative;display:inline-block;width:2.25em;height:.11em;background:#fff;margin-bottom:.335em;margin-inline:-1px}
+.wm i{position:absolute;inset-inline:0;bottom:7px;text-align:center;font-style:normal;font-size:12px;font-weight:700;color:var(--gl);white-space:nowrap}
 .bld{position:absolute;pointer-events:none}
 .navi{display:flex;flex-direction:column;gap:4px;position:relative}
 .navi button{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:#DDF2E8;cursor:pointer;font-size:15px;text-align:right}
@@ -80,7 +80,7 @@ input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--acc);outli
 </style>
 </head>
 <body>
-<div id="root"><div class="auth"><div class="hero"><div class="wm"><b>العالميـــــــة</b><i>للمقاولات</i></div><p style="margin:16px 0 0;color:#BFE8D6">جارٍ التحميل…</p></div></div></div>
+<div id="root"><div class="auth"><div class="hero"><div class="wm"><span>العالمي&zwj;</span><span class="bar"><i>للمقاولات</i></span><span>&zwj;ة</span></div><p style="margin:16px 0 0;color:#BFE8D6">جارٍ التحميل…</p></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>if(!window.supabase)document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"><\/script>')</script>
@@ -91,7 +91,7 @@ const SB_URL='https://gtxfeenqfbdyzlhedaxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0eGZlZW5xZmJkeXpsaGVkYXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDkzNjMsImV4cCI6MjExMjEyNTM2M30.qMVIMGtYo7brdOVAPz6lR_e6pL4xOInRsBE3XxNouuo';
 const FN=SB_URL+'/functions/v1/platform';
 const root=document.getElementById('root');
-if(!window.supabase){root.innerHTML='<div class="auth"><div class="hero"><div class="wm"><b>العالميـــــــة</b><i>للمقاولات</i></div></div><div class="box card"><h2 class="h2">تعذّر فتح المنصة</h2><p class="mut">تأكد من الإنترنت ثم أعد المحاولة.</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
+if(!window.supabase){root.innerHTML='<div class="auth"><div class="hero"><div class="wm"><span>العالمي&zwj;</span><span class="bar"><i>للمقاولات</i></span><span>&zwj;ة</span></div></div><div class="box card"><h2 class="h2">تعذّر فتح المنصة</h2><p class="mut">تأكد من الإنترنت ثم أعد المحاولة.</p><button class="btn pri" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'alalamia-v2-auth'}});
 
 const S={user:null,admin:false,con:null,role:null,view:'home',ownerTab:'pending',regKind:'owner'};
@@ -108,7 +108,7 @@ const MOD={core:'العظم',finishing:'التشطيب',ai:'الذكاء الا�
 const fmtD=d=>d?new Date(d).toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric'}):'';
 
 const BLD=(w,h,op)=>`<svg class="bld" width="${w}" height="${h}" viewBox="0 0 210 150" aria-hidden="true" fill="none" stroke="#7FD1AE" stroke-width="1" stroke-opacity="${op}" style="left:4px;bottom:-4px"><path d="M0 140h210M0 120h210M0 100h210M0 80h210M0 60h210M0 40h210M20 0v150M50 0v150M80 0v150M110 0v150M140 0v150M170 0v150M200 0v150" stroke-opacity=".25"/><path d="M30 140V70h120v70M30 70l10-24h100l10 24M150 140V96h40v44M150 96h40" stroke-width="1.6"/><path d="M30 105h120M45 82h18v14H45zM72 82h18v14H72zM117 82h18v14h-18zM45 115h18v14H45zM117 115h18v14h-18zM86 112h16v28H86z"/><path d="M30 70V30M150 70V30" stroke-dasharray="3 3"/><path d="M30 34h120M14 70v70"/></svg>`;
-const WM=`<div class="wm"><b>العالميـــــــة</b><i>للمقاولات</i></div>`;
+const WM=`<div class="wm"><span>العالمي&zwj;</span><span class="bar"><i>للمقاولات</i></span><span>&zwj;ة</span></div>`;
 const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',proj:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/>',task:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',own:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>'};
 const ico=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 

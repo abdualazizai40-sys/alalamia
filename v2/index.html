@@ -193,7 +193,7 @@ async function logout(){await sb.auth.signOut();S.user=null;S.con=null;S.admin=f
 /* ---------- shell ---------- */
 function navItems(){const it=[];if(S.con&&S.con.status==='active')it.push(['home','الرئيسية','home'],['projects','المشاريع','proj'],['tasks','المهام','task']);
   if(S.con&&S.con.status!=='active')it.push(['status','حالة الطلب','task']);
-  if(S.con)it.push(['settings','الإعدادات','set']);if(S.admin)it.push(['owner','مالك المنصة','own']);return it}
+  it.push(['settings','الإعدادات','set']);if(S.admin)it.push(['owner','مالك المنصة','own']);return it}
 function shell(inner){
   const n=navItems(),c=S.con;
   const conBox=c?`<div style="position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px"><div class="lg" data-logo style="width:40px;height:40px;border-radius:10px;background:#fff;color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden">${esc((c.name||'؟').trim()[0])}</div><div style="min-width:0"><div style="font-size:12px;color:#BFE8D6">مساحة المقاول</div><div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div></div></div>`:`<div style="position:relative;font-size:14px;color:#BFE8D6">لوحة مالك المنصة</div>`;
@@ -234,7 +234,9 @@ async function statusView(){const c=S.con;const msg={pending:['w','طلبك قي
   <div class="card"><h2 class="h2">بيانات الطلب</h2><div class="fg" style="font-size:14px"><div><span class="mut">المنشأة</span><br><b>${esc(c.name)}</b></div><div><span class="mut">السجل التجاري</span><br><b>${esc(c.cr_number)}</b></div><div><span class="mut">المدينة</span><br><b>${esc(c.city)}</b></div><div><span class="mut">تاريخ التسجيل</span><br><b>${fmtD(c.created_at)}</b></div></div></div>
   ${c.status==='suspended'?'':await docsBlock(true)}`}
 async function settingsView(){const c=S.con,can=S.role==='owner'||S.role==='manager';
+  if(!c)return`<h1 class="h1">الإعدادات</h1><div class="card"><h2 class="h2">كلمة المرور</h2><form id="pwf" class="fg" novalidate><label class="f">كلمة المرور الجديدة <small>8 أحرف على الأقل</small><input class="i" name="p1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">تأكيدها<input class="i" name="p2" type="password" autocomplete="new-password" required></label><div><button class="btn pri" type="submit">حفظ كلمة المرور</button></div></form></div><div class="card"><h2 class="h2">الطابع</h2>${themeSeg()}</div>`;
   return`<h1 class="h1">الإعدادات</h1>
+  <div class="card"><h2 class="h2">كلمة المرور</h2><form id="pwf" class="fg" novalidate><label class="f">كلمة المرور الجديدة <small>8 أحرف على الأقل</small><input class="i" name="p1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">تأكيدها<input class="i" name="p2" type="password" autocomplete="new-password" required></label><div><button class="btn pri" type="submit">حفظ كلمة المرور</button></div></form></div>
   <div class="card"><h2 class="h2">الطابع</h2>${themeSeg()}<p class="mut" style="margin:8px 0 0">يُحفظ على هذا الجهاز.</p></div>
   <div class="card"><h2 class="h2">هوية المنشأة</h2><div class="row"><div data-logo style="width:72px;height:72px;border-radius:16px;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;overflow:hidden">${esc((c.name||'؟')[0])}</div>
   ${can?`<label class="btn">رفع الشعار<input type="file" class="sr" accept="image/png,image/jpeg,image/webp" data-up="logo"></label>`:''}</div>
@@ -266,6 +268,7 @@ async function loadDocs(cid,el){const{data}=await sb.from('contractor_documents'
   el.innerHTML=data.map((d,i)=>`<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span style="color:var(--ink)">${DOCK[d.kind]||d.kind} <span class="mut">${fmtD(d.created_at)}</span></span>${urls[i].data?`<a class="btn sm" href="${esc(urls[i].data.signedUrl)}" target="_blank" rel="noopener">فتح</a>`:''}</div>`).join('')}
 
 function bindView(){
+  const pwf=$('#pwf');if(pwf)pwf.onsubmit=async e=>{e.preventDefault();const a=pwf.p1.value,b=pwf.p2.value;if(a.length<8){toast('كلمة المرور 8 أحرف على الأقل',1);return}if(a!==b){toast('التأكيد لا يطابق كلمة المرور',1);return}const btn=pwf.querySelector('button');btn.disabled=true;const r=await sb.auth.updateUser({password:a});btn.disabled=false;if(r.error){toast('تعذّر الحفظ، جرّب كلمة أقوى',1);return}pwf.reset();toast('تم تغيير كلمة المرور')};
   root.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
   root.querySelectorAll('[data-otab]').forEach(b=>b.onclick=()=>{S.ownerTab=b.dataset.otab;render()});
   root.querySelectorAll('details[data-docs]').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.l){d.dataset.l=1;loadDocs(d.dataset.docs,d.querySelector('[data-docl]'))}}));

@@ -79,6 +79,8 @@ th{font-size:13px;color:var(--mut);font-weight:600;background:var(--card);white-
 .ipg{border-bottom:1px dashed var(--line);margin:2px 0 8px;padding-bottom:10px}.ipb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}.ipb small{color:var(--mut)}.iph{display:flex;gap:4px;margin:8px 0 0;overflow-x:auto}.mini{width:58px;height:58px;flex:none;border:0;padding:0;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--line)}.mini img{width:100%;height:100%;object-fit:cover;display:block}.ipn{display:flex;gap:6px;margin-top:8px;align-items:center}.ipn .inp{min-height:40px;font-size:15px;padding:6px 10px}.it.st-done{box-shadow:inset 0 0 0 2px var(--ok)}.it.st-doing{box-shadow:inset 0 0 0 2px var(--band)}
 .it.nextw{box-shadow:inset 0 0 0 3px var(--gold)}.nx{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:light-dark(#f8f1e0,#2a2616);border-inline-start:6px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:16px}.nx b{font-family:'Readex Pro'}.nx .l{color:var(--mut);font-size:13px}.nxs{font-size:13px;margin-top:6px;color:var(--ink)}.nxs b{color:var(--band)}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--band);padding-bottom:6px;margin-bottom:12px}.gh h2{margin:0}.gh .n{color:var(--band);margin-inline-end:6px}
+.jr{max-width:620px;margin:0 0 18px}.jc{background:var(--card);border-radius:18px;padding:18px;margin-bottom:16px}.jh{display:flex;justify-content:space-between;align-items:center;gap:12px}.jt{display:block;font:700 22px/1.4 'Readex Pro'}.jp{font:700 34px 'Readex Pro';color:var(--band)}.jb{display:flex;height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 10px}.jb i{background:var(--band)}.jb em{background:repeating-linear-gradient(115deg,#c65a1e 0 6px,#e8955a 6px 11px)}.jf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.path{list-style:none;margin:0;padding:0}.path li{display:flex;gap:12px;align-items:center;padding:9px 0;color:var(--mut)}.path .dot{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px}.path .ok{color:var(--ink)}.path .ok .dot{background:var(--band);border-color:var(--band);color:#fff}.path .skip .dot{border-style:dashed;border-color:var(--mut)}.path .cur{color:#c65a1e;font-weight:700}.path .cur .dot{border-color:#c65a1e;background:radial-gradient(circle,#c65a1e 0 7px,transparent 8px)}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:0;padding:0;cursor:pointer}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}.ph span{position:absolute;inset:auto 0 0 0;background:#000a;color:#fff;font-size:12px;padding:3px 6px;text-align:start}
@@ -579,6 +581,7 @@ function project(p){if(!p){view='projects';return projects()}const c=calc(p),t=t
   ${mg?`<div class="kpis"><div class="kpi ${c.now?'hot':''}"><b>${m(c.now)}</b><span>مستحق الآن</span></div><div class="kpi"><b>${m(p.contract)}</b><span>قيمة العقد</span></div><div class="kpi"><b>${m(c.paid)}</b><span>المحصّل</span></div><div class="kpi"><b>${m(c.rem)}</b><span>المتبقي من العقد</span></div></div>`:`<div class="kpis"><div class="kpi"><b>${c.prog}%</b><span>نسبة الإنجاز</span></div><div class="kpi"><b>${p.stages.filter(s=>s.status==='done').length} / ${p.stages.length}</b><span>مراحل مكتملة</span></div><div class="kpi"><b>${photos.length}</b><span>صور المشروع</span></div></div>`}
   ${p.stopped_at?`<div class="alert" style="border-inline-start-color:var(--bad)"><span></span><div><b style="color:var(--bad)">متوقف عن إكمال العمل منذ ${fmtD(new Date(p.stopped_at).toLocaleDateString('en-CA'))}</b><div>السبب: ${esc(p.stop_reason||'')}</div>${p.stopped_by?`<div class="mut" style="font-size:13px">بقرار: ${esc(pname(p.stopped_by))}</div>`:''}</div>${mg?`<div class="acts"><button class="btn s" data-act="resumeproj" data-id="${p.id}">استئناف العمل</button></div>`:''}</div>`:''}
   ${(()=>{const a=alerts(p.id);return a.length?`<section>${alertHTML(a)}</section>`:''})()}
+  ${journeyHTML(p)}
   ${posHTML(p)}
   ${notesSection(p)}
   ${dpSection(p)}
@@ -1028,6 +1031,25 @@ function fAddUser(){const K=[['supervisor','مشرف'],...TRADES.map(t=>['w:'+t,
 function fSettings(){openForm('الإعدادات',[{k:'company',l:'اسم المؤسسة',req:1,w:1},{k:'address',l:'العنوان'},{k:'phone',l:'رقم التواصل',t:'tel'},{k:'email',l:'البريد الإلكتروني',ltr:1},{k:'tax_number',l:'الرقم الضريبي',ltr:1},{k:'signer',l:'اسم المفوَّض بالتوقيع (لعروض الأسعار)'},{k:'currency',l:'العملة'}],D.settings,async o=>{await q(sb.from('settings').update({company:o.company,address:o.address||null,phone:o.phone||null,email:o.email||null,tax_number:o.tax_number||null,signer:o.signer||null,currency:o.currency||'ر.س'}).eq('id',1));Object.assign(D.settings,o)})}
 function confirmBox(title,html,label,fnc){openForm(title,[],{},fnc,null,html,label)}
 async function copy(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='تم النسخ ✓';setTimeout(()=>btn.textContent=o,1600)}}catch(e){toast('تعذّر النسخ',1)}}
+/* ---------- بطاقة مسار المشروع ---------- */
+function journeyHTML(p){const n=p.stages.length;if(!n)return'';
+  const done=p.stages.filter(x=>x.status==='done').length,prog=Math.round(p.stages.reduce((t,x)=>t+(x.status==='done'?100:+x.progress||0),0)/n);
+  const s=p.stages.find(x=>x.status==='doing')||p.stages.find(x=>x.status!=='done'),i=s?p.stages.indexOf(s):n-1;
+  const ends=p.stages.map(x=>x.end),lastEnd=p.stages[n-1].end||(ends.every(Boolean)?ends.slice().sort().pop():null);
+  const dw=done/n*100,cw=s?Math.max(3,100/n):0;
+  let path='';
+  if(s){const L=seqKeys(p,s),st=L.map(it=>stepSt(p,s,it));let cur=st.indexOf('doing');if(cur<0)cur=st.indexOf('todo');
+    const li=(it,k)=>{const skip=(row0(s,it.k)||{}).skip,c=skip?'skip':st[k]==='done'?'ok':k===cur?'cur':st[k]==='doing'?'cur':'';
+      const tag=skip?(String(skip).startsWith('لا يلزم')?' · غير مطلوب':' · متجاوز'):c==='cur'?(st[k]==='doing'?' · جارٍ الآن':' · التالي'):'';
+      return`<li class="${c}"><span class="dot">${c==='ok'?'✓':''}</span><span>${esc(it.n)}${tag}</span></li>`};
+    const from=cur<0?Math.max(0,L.length-4):Math.max(0,cur-2),part=L.slice(from,from+5);
+    path=`<h3>مسار المرحلة</h3><div class="mut" style="margin:-4px 0 8px">${esc(s.name)}</div>`+(L.length?`<ul class="path">${part.map((it,k)=>li(it,from+k)).join('')}</ul>${L.length>part.length?`<details><summary style="min-height:40px;cursor:pointer">كل أعمال المرحلة (${L.length})</summary><ul class="path">${L.map(li).join('')}</ul></details>`:''}`:`<ul class="path"><li class="${s.status==='doing'?'cur':''}"><span class="dot"></span><span>${esc(s.name)}${s.status==='doing'?' · جارٍ الآن':''}</span></li></ul>`)}
+  const no=p.code||p.contract_no;
+  return`<div class="jr"><div class="jc"><div class="jh"><div><div class="mut">${[no?'مشروع <span dir="ltr">'+esc(no)+'</span>':'',esc(p.location||'')].filter(Boolean).join(' · ')}</div><b class="jt">${esc(p.name)}</b></div><b class="jp num">${prog}%</b></div>
+  <div class="jb"><i style="width:${dw}%"></i>${s?`<em style="width:${Math.min(cw,100-dw)}%"></em>`:''}</div>
+  <div class="jf"><span>${s?`المرحلة <span class="num">${i+1}</span> من <span class="num">${n}</span>`:'اكتملت جميع المراحل'}</span><span>التسليم المتوقع: ${lastEnd?fmtD(lastEnd,{month:'long',year:'numeric'}):'لم يُحدد بعد'}</span></div></div>${path}</div>`}
+function clientModel(cp){const by=(a,id)=>(a||[]).filter(x=>x.stage_id===id);
+  return{...cp,code:null,reviews:cp.reviews||[],stages:cp.stages.map(s=>{const items={},prog={};by(cp.vals,s.id).forEach(r=>(items[r.key]=items[r.key]||[]).push(r.data));by(cp.prog,s.id).forEach(r=>prog[r.key]=r);return{...s,items,prog,custom:[]}})}}
 /* ---------- حساب العميل وملاحظاته والمخالصة ---------- */
 let CV=[],clDraft=null;
 const fDT=x=>x?new Date(x).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
@@ -1082,7 +1104,7 @@ function clientProject(p){const n=p.stages.length,done=p.stages.filter(s=>s.stat
   const sn=id=>{const s=p.stages.find(x=>x.id===id);return s?s.name:''};
   return`<div class="head"><div><h2 style="font-size:clamp(24px,3.4vw,36px)">${esc(p.name)}</h2><div class="mut">${[p.contract_no?esc(CTYPE[p.contract_type]||'عقد')+': <b dir="ltr">'+esc(p.contract_no)+'</b>':'',esc(p.location||''),p.start?'بداية '+fmtD(p.start):''].filter(Boolean).join(' · ')}</div></div></div>
   ${p.stopped_at?'<p class="note" style="color:var(--bad)"><b>العمل في هذا العقد متوقف.</b></p>':''}
-  <div class="kpis"><div class="kpi"><b>${prog}%</b><span>نسبة الإنجاز</span></div><div class="kpi"><b>${done} / ${n}</b><span>مراحل مكتملة</span></div><div class="kpi"><b style="font-size:17px">${cs?esc(cs.name):'اكتمل العمل'}</b><span>المرحلة الحالية</span></div></div>
+  ${journeyHTML(clientModel(p))}
   ${cl?`<section><h2>المخالصة</h2><div style="background:var(--card);border-radius:12px;padding:14px 16px">${String(cl.body||'').split('\n').filter(x=>x.trim()).map(x=>`<p style="margin:0 0 8px">${esc(x)}</p>`).join('')}
   <div class="pr"><span>قيمة العقد</span><b>${m(cl.contract)}</b></div><div class="pr"><span>المسدد</span><b>${m(cl.paid)}</b></div><div class="pr"><span>المتبقي</span><b>${m(Math.max(0,cl.contract-cl.paid))}</b></div>
   ${cl.accepted_at?`<p style="margin:10px 0 0;color:var(--ok)"><b>وافقت عليها باسم ${esc(cl.accepted_name)} في ${fDT(cl.accepted_at)}</b></p>`:''}</div>

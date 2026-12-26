@@ -296,8 +296,9 @@ const insulN3=()=>{const w={when:['insopt',['يتم العزل']],mul:1},[a,b]=o
 const oFill=(x)=>O('fillm','توصيل الدفان للموقع',[SL('type','نوع الدفان',FILLT),N('qty','الكمية (طن)')],x);
 const arrive=(x)=>Ok('arrive','تأكيد المشرف من وصول الطلبات للموقع وسلامتها',x);
 /* الصب */
-const conc=(x)=>({k:'conc',n:'طلب الخرسانة',m:'qp',rep:1,t:'conc',addl:'+ إضافة خرسانة إضافية',mat:'الخرسانة',mf:'q',f:[N('thick','سماكة الصبة (سم)'),SL('strength','الإجهاد',['6 أكياس','7 أكياس','8 أكياس','C25','C30','C35','C40','أعلى من C40']),SL('cement','نوع الأسمنت',['عادي','مقاوم للكبريتات']),SL('ice','الثلج',['لا','نعم']),N('q','الكمية (م³)'),N('p','سعر المتر')],...x});
-const crafts=()=>[{k:'ccarp',n:'أجر النجار بالمتر الخرساني',m:'qp',hide:1,f:[N('q','الكمية (م³)'),N('p','أجر المتر'),MN('ded','خصم خرسانة مهدرة لضعف شد القوالب (ريال)')]},{k:'csmith',n:'أجر الحداد بالمتر الخرساني',m:'qp',hide:1,f:[N('q','الكمية (م³)'),N('p','أجر المتر')]}];
+const conc=(x)=>({k:'conc',n:'طلب الخرسانة',m:'qp',rep:1,t:'conc',addl:'+ إضافة خرسانة إضافية',full:1,cn:'الخرسانة المطلوبة',mat:'الخرسانة',mf:'q',f:[N('thick','سماكة الصبة (سم)'),SL('strength','الإجهاد الخرساني',['6 أكياس','7 أكياس','8 أكياس','C25','C30','C35','C40','C45']),SL('cement','نوع الأسمنت',['عادي','مقاوم للكبريتات']),SL('ice','الثلج',['لا','نعم']),N('q','كمية الأمتار (م³)'),N('p','سعر المتر')],...x});
+const crafts=()=>[{k:'ccarp',n:'استحقاق أعمال النجار',m:'qp',net:1,hide:1,f:[N('q','كمية الخرسانة (م³)'),N('p','أجر المتر'),N('wq','الكمية المهدرة (م³)'),N('ded','سعر المتر المهدر')]},
+ {k:'csmith',n:'استحقاق أعمال الحداد',m:'rate',u:1,rep:1,hide:1,f:[SL('mode','طريقة الحساب',['بالمتر','يومية','قطوعة']),N('q','كمية الخرسانة (م³) أو الأيام'),N('p','أجر المتر أو اليوم')]}];
 const WA=(k,n,msg,to,x)=>({k,n,m:'ms',t:'wa',msg,to,f:msg==='pour'?[DT('date','موعد الصب')]:[],...x});
 const notifyPour=()=>WA('notify','إشعار العميل والمهندس والمختبر بموعد الصب','pour',['client','engineer','lab']);
 const pourW=()=>Wk('pour','صب الخرسانة','carp');
@@ -436,32 +437,28 @@ const RU=(k,n,extra,x,un)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),SL(
 const RW=(k,n,extra,x)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),N('tons','حجم الوايت (طن)'),N('q','عدد الردود'),N('p','سعر الرد')],...x});
 const LABC=(k,n,x)=>({k,n,m:'rate',hide:1,f:[SL('payer','التكلفة على',['المقاول','العميل']),N('p','المبلغ')],...x});
 const cClean=()=>R('cleanc','تنظيف المخلفات استعداداً للصب',RM.lab);
-const cVib=()=>R('vib','الهزاز',['قطوعة','باليوم'],[SL('own','الهزاز',['إيجار','ملك']),N('fuel','لترات البنزين')]);
-const cStrip=(k,n)=>R(k||'stripc',n||'فك الخشب وترتيبه',RM.strip);
-const cFix=()=>R('fixc','إصلاح الصبة (إن وجدت ملاحظة)',RM.lab);
-const cCure=()=>R('curec','الرش خلال سبعة أيام',['قطوعة','يومية','بالرد (الناقلة)']);
 const cLab=()=>LABC('labc','كسر العينات (المختبر)');
-const cCarp=()=>crafts()[0],cSmith=()=>crafts()[1];
 const cBlock=()=>R('bldc','أجر البنّاء',RM.block);
 const cPlumb=()=>R('plumbc','أجر السباك (حسب الاتفاق)',['قطوعة']),cElec=()=>R('elecc','أجر الكهربائي (حسب الاتفاق)',['قطوعة']);
-const cPour=(o)=>{o=o||{};return[...(o.crafts?[]:[cCarp(),cSmith()]),cVib(),...(o.lab?[cLab()]:[]),cStrip(),...(o.roof?[cStrip('strip2c','فك خشب السقف (بعد 14 إلى 28 يوماً)')]:[]),cFix(),cCure()]};
+const DEDC=SL('dedc','الخصم من النجار',['تخصم من أعمال النجار','لا تخصم']);
+const STRIPN=['يومية','قطوعة','من ضمن أعمال النجار'];
+const cVibN=()=>({k:'vib',n:'الهزاز والبنزين',m:'rate',vib:1,hide:1,f:[SL('own','حالة الهزاز',['إيجار','ملك']),N('q','عدد أيام الإيجار'),N('p','تكلفة الإيجار اليومي'),N('fuel','كمية البنزين (لتر)'),N('fp','سعر لتر البنزين')]});
+const cFixN=()=>[{k:'fixm',n:'إصلاح الصبة: المواد',m:'rate',u:1,rep:1,hide:1,f:[X('type','نوع المادة المستخدمة'),N('q','العدد'),N('p','السعر'),DEDC]},
+ {k:'fixc',n:'إصلاح الصبة: الأعمال اليدوية',m:'rate',u:1,rep:1,hide:1,f:[SL('mode','طريقة الحساب',STRIPN),N('q','العدد'),N('p','السعر'),DEDC]}];
+const cPour=(o)=>{o=o||{};return[cVibN(),...crafts(),...(o.nostrip?[]:[RU('stripc','فك الخشب وترتيبه (على النجار)',[],{},STRIPN)]),...(o.roof?[RU('strip2c','فك خشب السقف (بعد 14 إلى 28 يوماً)',[],{},STRIPN)]:[]),...cFixN(),...(o.nocure?[]:[RU('curec','الرش خلال سبعة أيام',[],{},['قطوعة','يومية','بالرد (الناقلة)'])]),...(o.lab?[cLab()]:[])]};
 const cFill=()=>[cClean(),R('eqfill','معدة الدفن (كل 30 سم)',RM.eq,[X('equip','المعدة',EQ)]),R('sprayc','رش الدفان أو غمره بالماء (كل 30 سم)',RM.load),R('compc','دك التربة',RM.eq,[X('equip','المعدة',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]),LABC('soilc','اختبار نوع التربة'),LABC('comptest','اختبار الدك'),R('subc','الدفان كاملاً عن طريق مقاول متخصص',['قطوعة'])];
 const PAYW=()=>SL('payer','التكلفة على',['المقاول','العميل']);
-const DEDC=SL('dedc','الخصم من النجار',['تخصم من أعمال النجار','لا تخصم']);
 /* ترتيب أقسام التكاليف لكل مرحلة عُدّلت */
-const SECS={n03:[['1. الخرسانة وأجورها',['conc','vib','ccarp','csmith','stripc','fixm','fixc']],['2. الرش',['curec']],['3. العزل وأجوره',['insul','rollers','insc','inscon']]]};
+const S_CONC=['الخرسانة وأجورها',['conc','vib','ccarp','csmith','stripc','strip2c','fixm','fixc']];
+const SECS={n03:[S_CONC,['الرش',['curec']],['العزل وأجوره',['insul','rollers','insc','inscon']]]};
+const S_POUR=[S_CONC,['الرش',['curec']],['اختبار العينات',['labc']]];
 const COSTX={
  n01:[RU('eqc','المعدات المستخدمة في الحفر',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','قلاب','مدحلة','جريدر','دركتر'])]),RU('haulc','ترحيل الدفان',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','دركتر','قلاب صغير','قلاب سقس','تريلا'])],{when:['haul',['ترحيله']]}),RW('sprayc','رش الأرض قبل الدك',[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء'])]),RU('compc','دك الأرض قبل البناء',[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])],{},['ساعات','أيام','قطوعة']),LABC('soilc','اختبار إجهاد التربة بعد الحفر'),
    R('fillc','إحلال التربة',RM.load,[SL('type','نوع الدفان',FILLT),SL('truck','حجم الناقلة',['قلاب صغير','قلاب سقس','تريلا'])],IHL),LABC('filltest','اختبار تربة الإحلال',IHL),LABC('comptest','اختبار كل دك',{...IHL,rep:1}),
    RU('levelc','تسوية ودك الإحلال (كل 30 سم): آلات الدفن',[X('equip','الآلة',['شيول','بوبكات','بوكلين','جي سي بي','جريدر','دركتر'])],IHL,HQ),RW('levelw','تسوية ودك الإحلال (كل 30 سم): الماء',[],IHL),RU('levelk','تسوية ودك الإحلال (كل 30 سم): الدكاكة',[X('equip','نوع الدكاكة',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])],IHL,HQ),
    {k:'levelcon',n:'أو مقاولة الإحلال كاملة مع شركة متخصصة (حسب الاتفاق)',m:'rate',rep:1,hide:1,f:[X('who','اسم الشركة المتخصصة'),X('deal','ما تم الاتفاق عليه'),N('p','مبلغ الاتفاق')],...IHL}],
  n02:[{...RU('khanzc','أجر شد الخنزيرة',[],{when:['method',['شد الخنزيرة']]},['يومي','قطوعة','ضمن أعمال النجار']),rep:1},R('totalc','أجر المسّاح (التوتال استيشن)',['قطوعة'],[],{when:['method',['التوتال استيشن (المسّاح)']]})],
- n03:[{k:'vib',n:'الهزاز والبنزين',m:'rate',vib:1,hide:1,f:[SL('own','حالة الهزاز',['إيجار','ملك']),N('q','عدد أيام الإيجار'),N('p','تكلفة الإيجار اليومي'),N('fuel','كمية البنزين (لتر)'),N('fp','سعر لتر البنزين')]},
-   {k:'ccarp',n:'استحقاق أعمال النجار',m:'qp',net:1,hide:1,f:[N('q','كمية الخرسانة (م³)'),N('p','أجر المتر'),N('wq','الكمية المهدرة (م³)'),N('ded','قيمة الكمية المهدرة (المبلغ)')]},
-   {k:'csmith',n:'استحقاق أعمال الحداد',m:'rate',u:1,rep:1,hide:1,f:[SL('mode','طريقة الحساب',['بالمتر','يومية','قطوعة']),N('q','كمية الخرسانة (م³) أو الأيام'),N('p','أجر المتر أو اليوم')]},
-   RU('stripc','فك الخشب وترتيبه (على النجار)',[],{},['يومية','قطوعة','من ضمن أعمال النجار']),
-   {k:'fixm',n:'إصلاح الصبة: المواد',m:'rate',u:1,rep:1,hide:1,f:[X('type','نوع المادة المستخدمة'),N('q','العدد'),N('p','السعر'),DEDC]},
-   {...RU('fixc','إصلاح الصبة: الأعمال اليدوية',[],{},['يومية','قطوعة','من ضمن أعمال النجار']),f:[SL('mode','طريقة الحساب',['يومية','قطوعة','من ضمن أعمال النجار']),N('q','العدد'),N('p','السعر'),DEDC]},
+ n03:[...cPour({nocure:1}),
    RW('curec','رش صبة النظافة (اختياري)',[SL('opt','رش الصبة',['نعم','لا'])]),
    {...RU('insc','أجر عامل العزل',[],{when:['insopt',['يتم العزل']]},['يومية','قطوعة'])},
    {k:'inscon',n:'أو شركة متخصصة للعزل (حسب الاتفاق)',m:'rate',rep:1,hide:1,when:['insopt',['يتم العزل']],f:[X('who','اسم الشركة المتخصصة'),X('deal','ما تم الاتفاق عليه'),N('p','مبلغ الاتفاق')]}],
@@ -469,12 +466,12 @@ const COSTX={
    {k:'watercon',n:'أو شركة متخصصة لنزح المياه (حسب الاتفاق)',m:'rate',rep:1,hide:1,f:[PAYW(),X('who','اسم الشركة المتخصصة'),X('deal','ما تم الاتفاق عليه'),N('p','مبلغ الاتفاق')]}],
  n05:[cClean()],n06:cPour({crafts:1,lab:1}),n07:cPour({crafts:1,lab:1}),n08:[cBlock()],n09:[cClean()],n10:cPour({lab:1}),
  n12:cFill(),n13:[cBlock()],n14:[cClean(),cPlumb(),cElec()],n15:cPour({lab:1}),n17:cFill(),
- n18:[cCarp(),cSmith(),cVib(),cFix(),cCure()],n19:[cClean()],n20:cPour({lab:1}),n21:[cBlock()],n22:[cClean(),cPlumb(),cElec()],n23:cPour({lab:1,roof:1}),
+ n18:cPour({nostrip:1}),n19:[cClean()],n20:cPour({lab:1}),n21:[cBlock()],n22:[cClean(),cPlumb(),cElec()],n23:cPour({lab:1,roof:1}),
  n24:[R('plumbc','أجر السباك (مواسير تصريف الجسر المقلوب)',['قطوعة']),cClean()],n25:cPour({lab:1}),n26:[cBlock()],n27:[cClean(),cPlumb(),cElec()],n28:cPour({lab:1,roof:1}),
  n29:[R('cleanb','تنظيف المبنى (عمالة وآلات)',RM.lab),R('pipefix','إصلاح المواسير التالفة في الموقع',['قطوعة']),R('sleevefix','إصلاح السليفات',['قطوعة'])],
  n30:[R('settle','دفع كامل المبالغ ومخالصة الصنائعية والعمال',['قطوعة'],[X('who','الصنائعي / العامل / العمل')])]};
 TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=its.find(i=>i.k==='wood');
-  const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1}]:[]),...(COSTX[t[0]]||[])];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
+  const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1}]:[]),...(COSTX[t[0]]||(have.has('conc')?cPour({lab:have.has('s7')}):[]))];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;
   TPLS[id]={v:2,title,groups:groups.map(([g,its])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null}))])};NT[id]=title});
@@ -495,10 +492,12 @@ const stageItems=(p,s)=>{const tp=tplOf(p,s);return[...(tp?tp.groups.flatMap(g=>
 const ITEMS={},GROUP={};Object.values(TPLS).forEach(T=>T.groups.forEach(([g,its])=>its.forEach(it=>{ITEMS[it.k]=it;GROUP[it.k]=g})));
 function regCustom(c){const it={k:'c_'+c.id,n:c.name,m:c.mode,rep:c.mode==='cost'?1:0,f:c.mode==='inv'?[N('count','العدد'),NOTE]:[NOTE],custom:c};ITEMS[it.k]=it;GROUP[it.k]='أعمال إضافية';return it}
 const fieldsOf=it=>it.cnt?it.f:it.m==='cost'?[...it.f,{k:'cost',l:'التكلفة',t:'n',c:1}]:it.f;
-const rcTxt=(it,r)=>r.payer==='العميل'?'على حساب العميل: لا يُحسب ضمن تكاليفك':it.vib?`الهزاز ${r.own==='ملك'?'(ملك) ':''}${m(vibRent(r))} + البنزين ${m((+r.fuel||0)*(+r.fp||0))} = ${m(rowCost(it,r))}`:/ضمن/.test(r.mode||'')?esc(r.mode)+': لا يُسعَّر الآن':'= '+m(rowCost(it,r));
+const rcTxt=(it,r)=>it.net&&wasteOf(r)?`${m((+r.q||0)*(+r.p||0))} − المهدر ${m(wasteOf(r))} = ${m(rowCost(it,r))}`:r.payer==='العميل'?'على حساب العميل: لا يُحسب ضمن تكاليفك':it.vib?`الهزاز ${r.own==='ملك'?'(ملك) ':''}${m(vibRent(r))} + البنزين ${m((+r.fuel||0)*(+r.fp||0))} = ${m(rowCost(it,r))}`:/ضمن/.test(r.mode||'')?esc(r.mode)+': لا يُسعَّر الآن':'= '+m(rowCost(it,r));
 const icTxt=(s,it)=>{if(!it.cnt)return m(itemCost(s,it));const L=s.items[it.k]||[],t=k=>L.reduce((a,r)=>a+(+r[k]||0),0);return`<span style="font-size:14px">السليم ${t('w_ok')} · الجيد ${t('w_good')} · التالف ${t('w_bad')}</span>`};
+/* المهدر = الكمية المهدرة × سعر المتر */
+const wasteOf=r=>(r.wq===''||r.wq==null?1:+r.wq||0)*(+r.ded||0);
 const vibRent=r=>r.own==='ملك'?0:(r.q===''||r.q==null?1:+r.q||0)*(+r.p||0);
-const rowCost=(it,r)=>it.cnt||/ضمن/.test(r.mode||'')||r.opt==='لا'||r.payer==='العميل'?0:it.vib?vibRent(r)+(+r.fuel||0)*(+r.fp||0):it.mul?(r.qty===''||r.qty==null?1:+r.qty||0)*(+r.cost||0):it.u?((r.q===''||r.q==null)?(!r.mode||r.mode==='قطوعة'?(+r.p||0):0):(+r.q||0)*(+r.p||0)):it.m==='rate'?(r.payer==='العميل'||/ضمن/.test(r.mode||'')?0:(/قطوعة/.test(r.mode||'')||(!r.mode&&(r.q===''||r.q==null))?(+r.p||0):(+r.q||0)*(+r.p||0))):it.m==='qp'?(+r.q||0)*(+r.p||0)-(+r.ded||0):it.m==='cost'?(+r.cost||0):0;
+const rowCost=(it,r)=>it.cnt||/ضمن/.test(r.mode||'')||r.opt==='لا'||r.payer==='العميل'?0:it.vib?vibRent(r)+(+r.fuel||0)*(+r.fp||0):it.mul?(r.qty===''||r.qty==null?1:+r.qty||0)*(+r.cost||0):it.u?((r.q===''||r.q==null)?(!r.mode||r.mode==='قطوعة'?(+r.p||0):0):(+r.q||0)*(+r.p||0)):it.m==='rate'?(r.payer==='العميل'||/ضمن/.test(r.mode||'')?0:(/قطوعة/.test(r.mode||'')||(!r.mode&&(r.q===''||r.q==null))?(+r.p||0):(+r.q||0)*(+r.p||0))):it.m==='qp'?(+r.q||0)*(+r.p||0)-(it.net?wasteOf(r):(+r.ded||0)):it.m==='cost'?(+r.cost||0):0;
 const carpDed=(s,it)=>it.net&&(s.items[it.k]||[]).length?['fixm','fixc'].reduce((t,k)=>{const f=ITEMS[it.st+'_'+k];return t+(f?(s.items[f.k]||[]).reduce((a,r)=>a+(/^تخصم/.test(r.dedc||'')?rowCost(f,r):0),0):0)},0):0;
 const ntTxt=(s,it)=>{const d=carpDed(s,it);return d?`خُصمت منه تكاليف الإصلاح: ${m(d)}. الناتج للنجار: <b>${m(itemCost(s,it))}</b>`:''};
 const itemCost=(s,it)=>(s.items[it.k]||[]).reduce((t,r)=>t+rowCost(it,r),0)-carpDed(s,it);
@@ -733,7 +732,9 @@ function costView(p){if(!p){view='projects';return projects()}const mg=M(),c=cal
   <div class="kpis"><div class="kpi hot"><b id="cgrand">${m(c.spent)}</b><span>إجمالي التكاليف</span></div><div class="kpi"><b id="citems">${m(items)}</b><span>تكاليف الأعمال والمواد</span></div><div class="kpi"><b>${m(ex)}</b><span>مصروفات أخرى</span></div>${mg?`<div class="kpi"><b>${m(c.profit)}</b><span>صافي النقد حالياً</span></div><div class="kpi"><b>${m(sum(p.stages,'budget'))}</b><span>التكلفة التقديرية</span></div>`:''}</div>
   <p class="note">اضغط المرحلة لتسجيل أسعار ما وصل إليها وأجور الحرفيين، وإرفاق الفواتير. تظهر هنا الطلبات المسجلة في صفحة المرحلة.</p>
   <div style="display:grid;gap:8px;margin-bottom:28px">${p.stages.map((s,k)=>{const open=costSt===s.id,its=open?costItems(p,s):[];return`<div class="tk" style="flex-direction:column;align-items:stretch"><button data-act="coststage" data-id="${p.id}" data-s="${s.id}" aria-expanded="${open}" style="display:flex;justify-content:space-between;gap:8px;background:none;border:0;cursor:pointer;width:100%;text-align:start;padding:4px 0"><b>${open?'▾':'◂'} ${k+1}. ${esc(s.name)}</b><b class="num" id="cst-${s.id}">${m(stageCost(p,s))}</b></button>
-    ${open?`${mg?`<label class="note" style="display:flex;gap:8px;align-items:center">التكلفة التقديرية للمرحلة<input class="inp" style="width:150px" type="number" min="0" inputmode="decimal" data-budget="${s.id}" data-pid="${p.id}" value="${s.budget||''}"></label>`:''}${its.length?(()=>{const SC=SECS[s.tpl];if(SC){const by=k=>its.find(i=>i.sk===k),used=new Set(SC.flatMap(x=>x[1])),rest=its.filter(i=>!used.has(i.sk)),B=(t,L)=>L.length?`<h3 style="margin:16px 0 6px">${t}</h3><div class="its">${L.map(it=>costCard(p,s,it)).join('')}</div>`:'';return SC.map(([t,k])=>B(t,k.map(by).filter(Boolean))).join('')+B('أخرى',rest)}const mat=[...its.filter(it=>it.mt),...its.filter(it=>!it.mt&&!it.hide&&it.m!=='rate')],lab=its.filter(it=>!it.mt&&(it.hide||it.m==='rate')),cu=s.custom.filter(it=>it.m==='cost');return(mat.length?`<h3 style="margin:12px 0 6px">المواد والطلبات</h3><div class="its">${mat.filter(it=>!cu.includes(it)).map(it=>costCard(p,s,it)).join('')}</div>`:'')+(lab.length?`<h3 style="margin:16px 0 6px">الأجور والمعدات والمصاريف</h3><div class="its">${lab.map(it=>costCard(p,s,it)).join('')}</div>`:'')})():'<div class="empty">لا توجد بنود تكاليف لهذه المرحلة. أضف مصروفاً بالأسفل.</div>'}<p class="note">التكاليف قد تزيد أو تقل حسب العقد. لأي تكلفة غير موجودة استخدم «+ مصروف» بالأسفل واختر المرحلة.</p>`:''}</div>`}).join('')}</div>
+    ${open?`${mg?`<label class="note" style="display:flex;gap:8px;align-items:center">التكلفة التقديرية للمرحلة<input class="inp" style="width:150px" type="number" min="0" inputmode="decimal" data-budget="${s.id}" data-pid="${p.id}" value="${s.budget||''}"></label>`:''}${its.length?(()=>{const SC=SECS[s.tpl]||(its.some(i=>i.sk==='conc')?S_POUR:null);let no=0;const B=(t,L)=>L.length?`<h3 style="margin:16px 0 6px">${++no}. ${t}</h3><div class="its">${L.map(it=>costCard(p,s,it)).join('')}</div>`:'';
+      if(SC){const by=k=>its.find(i=>i.sk===k),used=new Set(SC.flatMap(x=>x[1])),rest=its.filter(i=>!used.has(i.sk)),isM=it=>it.mt||(!it.hide&&it.m!=='rate');return B('المواد والطلبات',[...rest.filter(i=>i.mt),...rest.filter(i=>!i.mt&&isM(i))])+SC.map(([t,k])=>B(t,k.map(by).filter(Boolean))).join('')+B('أجور ومصاريف أخرى',rest.filter(i=>!isM(i)))}
+      const mat=[...its.filter(it=>it.mt),...its.filter(it=>!it.mt&&!it.hide&&it.m!=='rate')],lab=its.filter(it=>!it.mt&&(it.hide||it.m==='rate')),cu=s.custom.filter(it=>it.m==='cost');return(mat.length?`<h3 style="margin:12px 0 6px">المواد والطلبات</h3><div class="its">${mat.filter(it=>!cu.includes(it)).map(it=>costCard(p,s,it)).join('')}</div>`:'')+(lab.length?`<h3 style="margin:16px 0 6px">الأجور والمعدات والمصاريف</h3><div class="its">${lab.map(it=>costCard(p,s,it)).join('')}</div>`:'')})():'<div class="empty">لا توجد بنود تكاليف لهذه المرحلة. أضف مصروفاً بالأسفل.</div>'}<p class="note">التكاليف قد تزيد أو تقل حسب العقد. لأي تكلفة غير موجودة استخدم «+ مصروف» بالأسفل واختر المرحلة.</p>`:''}</div>`}).join('')}</div>
   <section><div class="head"><h2>مصروفات أخرى</h2><button class="btn p" data-act="addexp" data-id="${p.id}">+ مصروف</button></div>${ledger(p.expenses,x=>`${esc(x.cat||'')} · ${esc(x.desc||'')}${x.stage_id?' · '+esc((p.stages.find(s=>s.id===x.stage_id)||{}).name||''):''}${invChips(p,{expense_id:x.id})}`,'exp',p)}</section>`}
 /* ---------- إنشاء مراحل العقد ---------- */
 function floorStages(name,meth){const col=[['أعمال أعمدة '+name,'n19'],['صب أعمدة '+name,'n20']],roof=[['أعمال سقف '+name,'n22'],['صب سقف '+name,'n23']],blk=[['بناء بلك '+name,'n21']];return meth==='a'?[...col,...roof,...blk]:[...col,...blk,...roof]}

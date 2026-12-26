@@ -428,7 +428,7 @@ const TN=[
 ];
 /* بنود التكاليف لكل مرحلة (تظهر في خانة التكاليف فقط) */
 const RM={eq:['بالساعة','قطوعة'],lab:['يومية','قطوعة'],strip:['يومية','قطوعة','من ضمن أمتار النجار'],load:['بالرد (الناقلة)','قطوعة'],block:['بالحبة','قطوعة']};
-const R=(k,n,modes,extra,x)=>({k,n,m:'rate',rep:1,hide:1,f:[...(extra||[]),...(modes&&modes.length>1?[SL('mode','طريقة الحساب',modes),N('q','العدد (ساعات / أيام / ردود / حبات)')]:[]),N('p',modes&&modes.length>1?'السعر':'المبلغ')],...x});
+const R=(k,n,modes,extra,x)=>({k,n,m:'rate',...(modes&&modes.length>1?{u:1}:{}),rep:1,hide:1,f:[...(extra||[]),...(modes&&modes.length>1?[SL('mode','الوحدة',modes),N('q','العدد')]:[]),N('p',modes&&modes.length>1?'السعر':'المبلغ')],...x});
 const CUNIT=['ساعات','أيام','ردود','حبات','قطوعة'];
 /* بند: خيارات ثم الوحدة ثم العدد ثم السعر، والناتج = العدد × السعر */
 const HQ=['ساعات','قطوعة'],IHL={when:['needfill',['بدء الدفان']]};
@@ -475,6 +475,7 @@ const COSTX={
  n30:[R('settle','دفع كامل المبالغ ومخالصة الصنائعية والعمال',['قطوعة'],[X('who','الصنائعي / العامل / العمل')])]};
 TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=its.find(i=>i.k==='wood');
   const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1}]:[]),...(COSTX[t[0]]||(have.has('conc')?cPour({lab:have.has('s7')}):[]))];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
+TN.forEach(t=>{t[2]=t[2].map(([g,its])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i)])});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;
   TPLS[id]={v:2,title,groups:groups.map(([g,its])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null}))])};NT[id]=title});

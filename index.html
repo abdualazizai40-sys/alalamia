@@ -427,7 +427,10 @@ const RM={eq:['بالساعة','قطوعة'],lab:['يومية','قطوعة'],str
 const R=(k,n,modes,extra,x)=>({k,n,m:'rate',rep:1,hide:1,f:[...(extra||[]),...(modes&&modes.length>1?[SL('mode','طريقة الحساب',modes),N('q','العدد (ساعات / أيام / ردود / حبات)')]:[]),N('p',modes&&modes.length>1?'السعر':'المبلغ')],...x});
 const CUNIT=['ساعات','أيام','ردود','حبات','قطوعة'];
 /* بند: خيارات ثم الوحدة ثم العدد ثم السعر، والناتج = العدد × السعر */
-const RU=(k,n,extra,x)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),SL('mode','الوحدة',CUNIT),N('q','العدد'),N('p','السعر')],...x});
+const HQ=['ساعات','قطوعة'],IHL={when:['needfill',['بدء الدفان']]};
+const RU=(k,n,extra,x,un)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),SL('mode','الوحدة',un||CUNIT),N('q','العدد'),N('p','السعر')],...x});
+/* الماء: عدد الردود × سعر الرد */
+const RW=(k,n,extra,x)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),N('tons','حجم الوايت (طن)'),N('q','عدد الردود'),N('p','سعر الرد')],...x});
 const LABC=(k,n,x)=>({k,n,m:'rate',hide:1,f:[SL('payer','التكلفة على',['المقاول','العميل']),N('p','المبلغ')],...x});
 const cClean=()=>R('cleanc','تنظيف المخلفات استعداداً للصب',RM.lab);
 const cVib=()=>R('vib','الهزاز',['قطوعة','باليوم'],[SL('own','الهزاز',['إيجار','ملك']),N('fuel','لترات البنزين')]);
@@ -441,8 +444,10 @@ const cPlumb=()=>R('plumbc','أجر السباك (حسب الاتفاق)',['قط
 const cPour=(o)=>{o=o||{};return[...(o.crafts?[]:[cCarp(),cSmith()]),cVib(),...(o.lab?[cLab()]:[]),cStrip(),...(o.roof?[cStrip('strip2c','فك خشب السقف (بعد 14 إلى 28 يوماً)')]:[]),cFix(),cCure()]};
 const cFill=()=>[cClean(),R('eqfill','معدة الدفن (كل 30 سم)',RM.eq,[X('equip','المعدة',EQ)]),R('sprayc','رش الدفان أو غمره بالماء (كل 30 سم)',RM.load),R('compc','دك التربة',RM.eq,[X('equip','المعدة',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]),LABC('soilc','اختبار نوع التربة'),LABC('comptest','اختبار الدك'),R('subc','الدفان كاملاً عن طريق مقاول متخصص',['قطوعة'])];
 const COSTX={
- n01:[RU('eqc','المعدات المستخدمة في الحفر',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','قلاب','مدحلة','جريدر','دركتر'])]),RU('haulc','ترحيل الدفان',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','دركتر','قلاب صغير','قلاب سقس','تريلا'])],{when:['haul',['ترحيله']]}),R('sprayc','رش الأرض قبل الدك',RM.load,[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء']),N('times','عدد مراحل الرش')]),R('compc','دك الأرض قبل البناء',RM.eq,[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]),LABC('soilc','اختبار التربة'),
-   R('fillc','الدفان قبل البناء',RM.load,[SL('type','نوع الدفان',FILLT),SL('truck','حجم الناقلة',['قلاب صغير','قلاب سقس','تريلا']),N('thick','السماكة (سم)')],{when:['needfill',['بدء الدفان']]}),LABC('comptest','اختبار كل دك',{when:['needfill',['بدء الدفان']]}),R('levelc','تسوية ودك الأرض قبل البناء (بعد كل 30 سم)',RM.eq)],
+ n01:[RU('eqc','المعدات المستخدمة في الحفر',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','قلاب','مدحلة','جريدر','دركتر'])]),RU('haulc','ترحيل الدفان',[X('equip','المعدة',['شيول','بوبكات','بوكلين','جي سي بي','دركتر','قلاب صغير','قلاب سقس','تريلا'])],{when:['haul',['ترحيله']]}),RW('sprayc','رش الأرض قبل الدك',[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء'])]),R('compc','دك الأرض قبل البناء',RM.eq,[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]),LABC('soilc','اختبار إجهاد التربة بعد الحفر'),
+   R('fillc','إحلال التربة',RM.load,[SL('type','نوع الدفان',FILLT),SL('truck','حجم الناقلة',['قلاب صغير','قلاب سقس','تريلا'])],IHL),LABC('filltest','اختبار تربة الإحلال',IHL),LABC('comptest','اختبار كل دك',{...IHL,rep:1}),
+   RU('levelc','تسوية ودك الإحلال (كل 30 سم): آلات الدفن',[X('equip','الآلة',['شيول','بوبكات','بوكلين','جي سي بي','جريدر','دركتر'])],IHL,HQ),RW('levelw','تسوية ودك الإحلال (كل 30 سم): الماء',[],IHL),RU('levelk','تسوية ودك الإحلال (كل 30 سم): الدكاكة',[X('equip','نوع الدكاكة',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])],IHL,HQ),
+   {k:'levelcon',n:'أو مقاولة الإحلال كاملة (حسب الاتفاق)',m:'rate',rep:1,hide:1,f:[X('who','اسم المقاول'),X('deal','ما تم الاتفاق عليه'),N('p','مبلغ الاتفاق')],...IHL}],
  n02:[R('khanzc','أجر شد الخنزيرة',RM.lab,[],{when:['method',['شد الخنزيرة']]}),R('totalc','أجر المسّاح (التوتال استيشن)',['قطوعة'],[],{when:['method',['التوتال استيشن (المسّاح)']]})],
  n03:[cCarp(),cVib(),cStrip(),cFix(),R('insc','أجر عامل العزل',RM.lab,[],{when:['insopt',['يتم العزل']]})],
  n04:[R('waterc','نزح المياه (وايتات أو شركة متخصصة)',['بالوايت','قطوعة (شركة)'])],
@@ -694,7 +699,7 @@ function planView(p){if(!p){view='projects';return projects()}const mg=M(),tot=s
 /* ---------- خانة التكاليف ---------- */
 let costSt=null;
 const costItems=(p,s)=>{const tp=tplOf(p,s);return[...(tp?tp.groups.flatMap(g=>g[1]):[]),...s.custom].filter(it=>['cost','qp','rate'].includes(it.m)&&!it.nocost).filter(it=>!it.st||costCond(s,it))};
-const costCond=(s,it)=>!(it.when&&!it.when[1].includes(optVal(s,it.when[0])))&&!(it.unless&&it.unless[1].includes(optVal(s,it.unless[0])));
+const costCond=(s,it)=>itemCost(s,it)>0||!(it.when&&!it.when[1].includes(optVal(s,it.when[0])))&&!(it.unless&&it.unless[1].includes(optVal(s,it.unless[0])));
 const stageCost=(p,s)=>itemsCost(s)+sum(p.expenses.filter(e=>e.stage_id===s.id),'amount');
 function costCard(p,s,it){const rows=(s.items[it.k]||[]).length?s.items[it.k]:[{}],fs=fieldsOf(it);
   const ed=it.t==='conc'?fs.filter(f=>f.k==='p'):fs.filter(f=>f.t!=='c'&&f.t!=='d');

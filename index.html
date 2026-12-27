@@ -135,7 +135,11 @@ const sum=(a,k)=>a.reduce((t,x)=>t+(+x[k]||0),0);
 let me=null,D=null,view='dash',pid=null,stId=null,flt={p:'',k:''},rep={due:false,photos:new Set(),notes:new Set()},lastLoad=0,busy=0;
 const M=()=>me&&me.role==='manager';
 const cur=()=>esc(D?.settings?.currency||'ر.س');
-const m=n=>'<span class="num">'+Math.round(+n||0).toLocaleString('en-US')+' '+cur()+'</span>';
+/* يقبل 0.5 و 0,5 و ٠٫٥ و 1,200 */
+const toNum=v=>{let t=String(v??'').trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٬\s]/g,'').replace(/[٫،]/g,'.');
+  if(/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t))t=t.replace(/,/g,'');else t=t.replace(',','.');
+  return t!==''&&/^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
+const m=n=>'<span class="num">'+(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})+' '+cur()+'</span>';
 const P=id=>D.projects.find(p=>p.id===id);
 const STAT={todo:'لم تبدأ',doing:'جارية',done:'مكتملة'};
 const CATS=['مواد','عمالة','معدات','نقل','تصاريح ورسوم','أخرى'];const METH=['نقدي','تحويل بنكي','شيك','أخرى'];
@@ -814,7 +818,7 @@ async function autoStage(p,s){if(s.status==='done')return;const c=stageCounts(p,
 function fieldHTML(it,ri,f,r){const id=`i-${it.k}-${ri}-${f.k}`,v=r[f.k]??'',at=`id="${id}" data-it="${it.k}" data-r="${ri}" data-fk="${f.k}"`;
   if(f.t==='c')return`<label class="ckf"><input type="checkbox" ${at} ${v?'checked':''}> ${esc(f.l)}</label>`;
   const ctl=f.t==='s'?`<select ${at}>${['',...f.o].map(o=>`<option value="${esc(o)}" ${String(v)===o?'selected':''}>${o?esc(o):'—'}</option>`).join('')}</select>`
-   :`<input ${at} ${f.t==='n'?'type="number" inputmode="decimal" min="0" step="any"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
+   :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
   return`<label class="${f.c?'costf':''}">${esc(f.l)}${ctl}</label>`}
 function refreshStage(){const p=P(pid),s=curStage();if(!s)return;const T=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
   Object.values(ITEMS).forEach(it=>{T('ic-'+it.k,icTxt(s,it));if(it.net)T('nt-'+it.k,ntTxt(s,it));const rows=s.items[it.k]||[];rows.forEach((r,ri)=>T(`rc-${it.k}-${ri}`,rcTxt(it,r)));if(it.hint)T('ih-'+it.k,esc(it.hint(rows.length?rows:[{}])))});
@@ -1412,7 +1416,8 @@ document.addEventListener('input',e=>{const t=e.target;
   if(IE&&t.name==='contract'&&t.closest('#mf')){const c=+t.value||0;if(IE.rows.length===defInst(planSel().ctype,DEF_ST,0).length&&IE.rows.every(r=>r.auto||r.amount==='')){fillAmounts(c);const b=document.getElementById('ibody');if(b)b.innerHTML=ieRowsHTML()}ieSum();return}
   if(!t.dataset||!t.dataset.it)return;const p=P(pid),s=curStage(),it=ITEMS[t.dataset.it];if(!s||!it)return;
   const ri=+t.dataset.r,arr=s.items[it.k]=s.items[it.k]||[];while(arr.length<=ri)arr.push({id:uuid(),sort:arr.length});
-  const f=fieldsOf(it).find(x=>x.k===t.dataset.fk);if(!f)return;arr[ri][f.k]=f.t==='c'?(t.checked?1:''):f.t==='n'?(t.value===''?'':+t.value):t.value;refreshStage();saveRow(p,s,it.k,arr[ri]);
+  const f=fieldsOf(it).find(x=>x.k===t.dataset.fk);if(!f)return;
+  if(f.t==='n'){const n=toNum(t.value);if(n==null&&t.value.trim()!==''){toast('اكتب رقماً صحيحاً، مثل 0.5',1);t.value=arr[ri][f.k]??'';return}t.value=n??''}arr[ri][f.k]=f.t==='c'?(t.checked?1:''):f.t==='n'?(t.value===''?'':+t.value):t.value;refreshStage();saveRow(p,s,it.k,arr[ri]);
   if(it.cure){const x=arr[0]||{},n=it.f.filter(f=>x[f.k]).length,st=(s.prog[it.k]||{}).status||'todo';if(n===it.f.length&&st!=='done'&&!it.t)setProg(p,s,it.k,{status:'done',started_on:(s.prog[it.k]||{}).started_on||today(),finished_on:today()}).then(()=>{render();toast('اكتمل الرش ✓')});else if(n&&st==='todo')setProg(p,s,it.k,{status:'doing',started_on:today()}).then(render)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeLB()}});
 /* حقول الاختيار مع الكتابة: إظهار كل الخيارات عند الضغط على الخانة */

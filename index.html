@@ -743,7 +743,7 @@ function newStageBody(p,s,tp){
   const w=stagePos(p,s),nk=w.nx?w.nx.k:null;
   const stops=p.reviews.filter(r=>r.stage_id===s.id&&r.result==='stop'&&!p.reviews.some(x=>x.stage_id===s.id&&x.kind===r.kind&&x.done_at>r.done_at&&x.result==='approved'));
   let n=0;return`${stops.length?`<div class="alert" style="border-inline-start-color:var(--bad)">${EB()}<div><b style="color:var(--bad)">المهندس: يتوقف العمل لحين الإصلاح</b><div>${esc(stops[0].note||stops[0].title)}</div></div></div>`:''}
-  <p class="note">سجّل كل عمل عند حدوثه، والحفظ تلقائي. نسبة إنجاز المرحلة تُحسب من الأعمال. الأسعار والفواتير في خانة «${M()?'الأمور المالية':'التكاليف'}».</p>
+  <p class="note">سجّل كل عمل عند حدوثه، والحفظ تلقائي. نسبة إنجاز المرحلة تُحسب من الأعمال.</p>
   ${tp.groups.map(([g,its])=>{const v=its.filter(it=>shown(p,s,it));if(!v.length)return'';n++;return`<section><div class="gh"><h2><span class="n">${n}</span>${esc(p.contract_type==='BI'?g.replace(/الخزان/g,'البيارة'):g)}</h2></div><div class="its">${v.map(it=>wcard(p,s,it,it.k===nk)).join('')}</div></section>`}).join('')}`}
 /* ---------- رسائل الإشعار ---------- */
 function waText(p,s,it){const co=D.settings.company,nm=p.name,next=p.stages[p.stages.indexOf(s)+1];

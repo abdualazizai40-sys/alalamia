@@ -285,7 +285,7 @@ const oIron=()=>O('iron','الحديد',[X('brand','العلامة التجار�
 const oWire=()=>O('wire','أسلاك الربط',[SL('size','المقاس',['كبير','صغير']),N('qty','العدد')],{mat:'سلك الربط',mf:'qty',mul:1});
 const oStirr=()=>O('stirr','شنبر الربط',[X('size','المقاس'),N('qty','العدد')]);
 const oBisc=()=>O('bisc','البسكوت الخرساني',[X('size','المقاس (أو متعدد)'),N('qty','العدد')],{mat:'البسكوت الخرساني',mf:'qty',mul:1});
-const oJacks=()=>O('jacks','الجاكات',[N('qty','العدد')]);
+const oJacks=()=>({...woodCnt(O('jacks','الجاكات',[N('qty','العدد')])),cn:'حصر الجاكات'});
 const oPipes=()=>[O('pipes','مواسير السباكة',PIPE,{mat:'مواسير الصرف والتصريف',mf:'qty'}),O('elbows','أكواع مواسير السباكة',ELBOW),O('glue','الغراء',[X('brand','العلامة التجارية'),X('size','الحجم'),N('qty','العدد')]),O('tape','شطرطون فضي',[N('qty','العدد')]),O('caps','أغطية مواسير السباكة',[X('inch','الحجم (بوصة)'),N('qty','العدد')])];
 const oElec=()=>[O('cond','ليّات الكهرباء',[SL('type','النوع',['حمراء','رمادية','عصب','PVC']),X('size','الحجم'),X('brand','العلامة التجارية'),N('qty','العدد')],{mat:'ليّات الكهرباء',mf:'qty'}),O('epipes','مواسير الكهرباء',PIPE),O('eelbows','أكواع مواسير الكهرباء',ELBOW)];
 const oBlock=()=>O('block','البلك',[X('type','نوع البلك',['مصمت','مفرغ','معزول','حراري']),X('size','المقاس',['10 سم','15 سم','20 سم','25 سم','30 سم']),N('qty','العدد')],{mat:'البلك',mf:'qty'});
@@ -459,7 +459,7 @@ const cIns=(w)=>[RU('insc','أجر عامل العزل',[],w||{},['يومية','
 const PAYW=()=>SL('payer','التكلفة على',['المقاول','العميل']);
 /* ترتيب أقسام التكاليف لكل مرحلة عُدّلت */
 /* ترتيب المواد في كل المراحل */
-const M_ORD=['woodtrip','wood','iron','wire','stirr','bisc','nails','string'];
+const M_ORD=['woodtrip','wood','jacktrip','jacks','iron','wire','stirr','bisc','nails','string'];
 const matSort=L=>{const r=i=>{const k=M_ORD.indexOf(i.sk);return k<0?99:k};return L.slice().sort((a,b)=>r(a)-r(b))};
 const S_CONC=['الخرسانة وأجورها',['conc','vib','ccarp','csmith','stripc','strip2c','fixm','fixc']];
 const SECS={n03:[S_CONC,['الرش',['curec']],['العزل وأجوره',['insul','rollers','insc','inscon']]]};
@@ -483,8 +483,8 @@ const COSTX={
  n24:[R('plumbc','أجر السباك (مواسير تصريف الجسر المقلوب)',['قطوعة']),cClean()],n25:cPour({lab:1}),n26:[cBlock()],n27:[cClean(),cPlumb(),cElec()],n28:cPour({lab:1,roof:1}),
  n29:[R('cleanb','تنظيف المبنى (عمالة وآلات)',RM.lab),R('pipefix','إصلاح المواسير التالفة في الموقع',['قطوعة']),R('sleevefix','إصلاح السليفات',['قطوعة'])],
  n30:[R('settle','دفع كامل المبالغ ومخالصة الصنائعية والعمال',['قطوعة'],[X('who','الصنائعي / العامل / العمل')])]};
-TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=its.find(i=>i.k==='wood');
-  const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1}]:[]),...(COSTX[t[0]]||(have.has('conc')?cPour({lab:have.has('s7')}):[]))];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
+TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=its.find(i=>i.k==='wood'),jk=its.find(i=>i.k==='jacks');
+  const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1}]:[]),...(jk?[{...R('jacktrip','مشوار الجاكات (قطوعة)',['قطوعة'],[],jk.when?{when:jk.when}:{}),mt:1}]:[]),...(COSTX[t[0]]||(have.has('conc')?cPour({lab:have.has('s7')}):[]))];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
 TN.forEach(t=>{t[2]=t[2].map(([g,its])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i)])});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;

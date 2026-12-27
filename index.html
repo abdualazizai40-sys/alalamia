@@ -353,10 +353,18 @@ const haulWk=()=>Wk('haulw','حالة الدفان','eq',{pk:'haul'});
 /* عقد البناء */
 const fiber=['mesh_type',['خرسانة فايبر']];
 const TN=[
+/* المرحلة الأولى: 10 مهام، كل مهمة قسم مستقل برقم ثابت. fill = مطلوبة عند الإحلال فقط */
 ['n01','الحفر وتجهيز التربة',[
- ['الحفر',[O('dig','بدء الحفر والمعدات المستخدمة',[X('equip','نوع المعدة',EQ),N('depth','العمق (م)'),N('len','الطول (م)'),N('wid','العرض (م)'),X('dur','المدة المتوقعة')],{t:'work',who:'eq',nocost:1}),haulPick(['ترحيله','إبقاؤه واستخدامه']),haulWk()]],
- ['رش ودك الأرض',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',t:'work',who:'lab',f:[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء']),N('times','عدد مراحل الرش')]},{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',f:[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]},SOIL('soil','اختبار التربة',{opt:1})]],
- ['الدفان قبل البناء',[Pick('needfill','دفان التربة قبل البناء',['بدء الدفان','الأرض ممتازة لا تحتاج إلى إحلال']),O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1}),{...layers(),when:['needfill',['بدء الدفان']]},Wk('level','تسوية ودك الأرض قبل البناء','eq'),Ok('approve','اعتماد المشرف للحفر ودك التربة'),tell()]]]],
+ ['الحفر',[O('dig','بدء الحفر والمعدات المستخدمة',[X('equip','نوع المعدة',EQ),N('depth','العمق (م)'),N('len','الطول (م)'),N('wid','العرض (م)'),X('dur','المدة المتوقعة')],{t:'work',who:'eq',nocost:1})],{sec:1}],
+ ['ترحيل الدفان',[haulPick(['ترحيله','إبقاؤه واستخدامه']),haulWk()],{sec:1}],
+ ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',t:'work',who:'lab',f:[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء']),N('times','عدد مراحل الرش')]}],{sec:1}],
+ ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',f:[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]}],{sec:1}],
+ ['اختبار إجهاد التربة',[SOIL('soil','اختبار التربة',{opt:1}),Pick('needfill','دفان التربة قبل البناء',['بدء الدفان','الأرض ممتازة لا تحتاج إلى إحلال'])],{sec:1}],
+ ['تنزيل تربة الإحلال في الموقع',[O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1})],{sec:1,fill:1}],
+ ['اختبار تربة الإحلال',[],{sec:1,fill:1}],
+ ['دك تربة الإحلال',[{...layers(),when:['needfill',['بدء الدفان']]}],{sec:1,fill:1}],
+ ['اختبار دك تربة الإحلال',[],{sec:1,fill:1}],
+ ['انتهاء المرحلة الأولى',[Wk('level','تسوية ودك الأرض قبل البناء','eq'),Ok('approve','اعتماد المشرف للحفر ودك التربة'),tell()],{sec:1}]]],
 ['n02','شد الخنزيرة أو التوتال استيشن',[
  ['طريقة الإسقاط',[Pick('method','الطريقة',['شد الخنزيرة','التوتال استيشن (المسّاح)'])]],
  ['شد الخنزيرة',[oWood(),oNails(),oString(),oNylon(),arrive(),Wk('khanz','شد الخنزيرة','carp')].map(it=>({...it,when:['method',['شد الخنزيرة']]}))],
@@ -501,10 +509,10 @@ const cLoad=(k,n,w)=>({...R(k,'أجور تحميل '+n+' (قطوعة)',['قطو�
 const cRent=(k,n,ty,w)=>({k,n:'إيجار '+n,m:'rate',u:1,rep:1,hide:1,mt:1,rent:1,f:[X('type','نوع '+n,ty),N('qty','الكمية'),N('q','عدد أيام الإيجار'),N('p','سعر الحبة في اليوم')],...(w?{when:w}:{})});
 TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=its.find(i=>i.k==='wood'),jk=its.find(i=>i.k==='jacks');
   const L=[...(wd?[{...R('woodtrip','مشوار الخشب (قطوعة)',['قطوعة'],[],wd.when?{when:wd.when}:{}),mt:1},cLoad('woodload','الخشب',wd.when),cRent('woodrent','الخشب',wd.f.find(f=>f.k==='type').o,wd.when)]:[]),...(jk?[{...R('jacktrip','مشوار الجاكات (قطوعة)',['قطوعة'],[],jk.when?{when:jk.when}:{}),mt:1},cLoad('jackload','الجاكات',jk.when),cRent('jackrent','الجاكات',null,jk.when)]:[]),...(COSTX[t[0]]||(have.has('conc')?cPour({lab:have.has('s7')}):[]))];if(!L.length)return;const add=L.filter(i=>!have.has(i.k));if(add.length)t[2]=[...t[2],['التكاليف',add]]});
-TN.forEach(t=>{t[2]=t[2].map(([g,its])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i)])});
+TN.forEach(t=>{t[2]=t[2].map(([g,its,o])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i),o])});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;
-  TPLS[id]={v:2,title,groups:groups.map(([g,its])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null,pk:it.pk?pre(it.pk):null}))])};NT[id]=title});
+  TPLS[id]={v:2,title,groups:groups.map(([g,its,o])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null,pk:it.pk?pre(it.pk):null})),o])};NT[id]=title});
 const WALLET_TPL=['n30','k20'];
 /* ---------- حالة العمل في القوائم الجديدة ---------- */
 const row0=(s,k)=>(s.items[k]||[])[0]||{};
@@ -744,7 +752,7 @@ function newStageBody(p,s,tp){
   const stops=p.reviews.filter(r=>r.stage_id===s.id&&r.result==='stop'&&!p.reviews.some(x=>x.stage_id===s.id&&x.kind===r.kind&&x.done_at>r.done_at&&x.result==='approved'));
   let n=0;return`${stops.length?`<div class="alert" style="border-inline-start-color:var(--bad)">${EB()}<div><b style="color:var(--bad)">المهندس: يتوقف العمل لحين الإصلاح</b><div>${esc(stops[0].note||stops[0].title)}</div></div></div>`:''}
   <p class="note">سجّل كل عمل عند حدوثه، والحفظ تلقائي. نسبة إنجاز المرحلة تُحسب من الأعمال.</p>
-  ${tp.groups.map(([g,its])=>{const v=its.filter(it=>shown(p,s,it));if(!v.length)return'';n++;return`<section><div class="gh"><h2><span class="n">${n}</span>${esc(p.contract_type==='BI'?g.replace(/الخزان/g,'البيارة'):g)}</h2></div><div class="its">${v.map(it=>wcard(p,s,it,it.k===nk)).join('')}</div></section>`}).join('')}`}
+  ${tp.groups.map(([g,its,o])=>{const v=its.filter(it=>shown(p,s,it));if(!v.length&&!(o&&o.sec))return'';n++;return`<section><div class="gh"><h2><span class="n">${n}</span>${esc(p.contract_type==='BI'?g.replace(/الخزان/g,'البيارة'):g)}</h2></div>${v.length?`<div class="its">${v.map(it=>wcard(p,s,it,it.k===nk)).join('')}</div>`:`<div class="empty">${o.fill&&optVal(s,s.tpl+'_needfill')!=='بدء الدفان'?'غير مطلوبة: الأرض ممتازة لا تحتاج إلى إحلال.':'سيُضاف تفصيل هذه المهمة لاحقاً.'}</div>`}</section>`}).join('')}`}
 /* ---------- رسائل الإشعار ---------- */
 function waText(p,s,it){const co=D.settings.company,nm=p.name,next=p.stages[p.stages.indexOf(s)+1];
   if(it.msg==='pour'){const d=row0(s,it.k).date,c=row0(s,s.tpl+'_conc');const spec=[c.scope?'التوزيع: '+c.scope:'',c.thick?'السماكة '+c.thick+' سم':'',c.strength?'الإجهاد '+c.strength:'',c.cement?'أسمنت '+c.cement:'',c.ice?'ثلج: '+c.ice:'',c.q?'الكمية '+c.q+' م³':''].filter(Boolean).join('، ');

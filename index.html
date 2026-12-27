@@ -441,7 +441,7 @@ const RU=(k,n,extra,x,un)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),SL(
 const RW=(k,n,extra,x)=>({k,n,m:'rate',u:1,rep:1,hide:1,f:[...(extra||[]),N('tons','حجم الوايت (طن)'),N('q','عدد الردود'),N('p','سعر الرد')],...x});
 const LABC=(k,n,x)=>({k,n,m:'rate',hide:1,f:[SL('payer','التكلفة على',['المقاول','العميل']),N('p','المبلغ')],...x});
 const cClean=()=>RU('cleanc','تنظيف المخلفات استعداداً للصب',[],{},['يومية','قطوعة']);
-const cLab=()=>LABC('labc','كسر العينات (المختبر)');
+const cLab=()=>LABC('labc','كسر العينات (المختبر)',{f:[SL('payer','التكلفة على',['المقاول','العميل','من ضمن أعمال مصنع الخرسانة']),N('p','المبلغ')]});
 const cBlock=()=>R('bldc','أجر البنّاء',RM.block);
 const cPlumb=()=>R('plumbc','أجر السباك (حسب الاتفاق)',['قطوعة']),cElec=()=>R('elecc','أجر الكهربائي (حسب الاتفاق)',['قطوعة']);
 const DEDC=SL('dedc','الخصم من النجار',['تخصم من أعمال النجار','لا تخصم']);
@@ -504,12 +504,12 @@ const stageItems=(p,s)=>{const tp=tplOf(p,s);return[...(tp?tp.groups.flatMap(g=>
 const ITEMS={},GROUP={};Object.values(TPLS).forEach(T=>T.groups.forEach(([g,its])=>its.forEach(it=>{ITEMS[it.k]=it;GROUP[it.k]=g})));
 function regCustom(c){const it={k:'c_'+c.id,n:c.name,m:c.mode,rep:c.mode==='cost'?1:0,f:c.mode==='inv'?[N('count','العدد'),NOTE]:[NOTE],custom:c};ITEMS[it.k]=it;GROUP[it.k]='أعمال إضافية';return it}
 const fieldsOf=it=>it.cnt?it.f:it.m==='cost'?[...it.f,{k:'cost',l:'التكلفة',t:'n',c:1}]:it.f;
-const rcTxt=(it,r)=>it.net&&wasteOf(r)?`${m((+r.q||0)*(+r.p||0))} − المهدر ${m(wasteOf(r))} = ${m(rowCost(it,r))}`:r.payer==='العميل'?'على حساب العميل: لا يُحسب ضمن تكاليفك':it.vib?`الهزاز ${r.own==='ملك'?'(ملك) ':''}${m(vibRent(r))} + البنزين ${m((+r.fuel||0)*(+r.fp||0))} = ${m(rowCost(it,r))}`:/ضمن/.test(r.mode||'')?esc(r.mode)+': لا يُسعَّر الآن':'= '+m(rowCost(it,r));
+const rcTxt=(it,r)=>/ضمن/.test(r.payer||'')?esc(r.payer)+': لا يُحسب':it.net&&wasteOf(r)?`${m((+r.q||0)*(+r.p||0))} − المهدر ${m(wasteOf(r))} = ${m(rowCost(it,r))}`:r.payer==='العميل'?'على حساب العميل: لا يُحسب ضمن تكاليفك':it.vib?`الهزاز ${r.own==='ملك'?'(ملك) ':''}${m(vibRent(r))} + البنزين ${m((+r.fuel||0)*(+r.fp||0))} = ${m(rowCost(it,r))}`:/ضمن/.test(r.mode||'')?esc(r.mode)+': لا يُسعَّر الآن':'= '+m(rowCost(it,r));
 const icTxt=(s,it)=>{if(!it.cnt)return m(itemCost(s,it));const L=s.items[it.k]||[],t=k=>L.reduce((a,r)=>a+(+r[k]||0),0);return`<span style="font-size:14px">السليم ${t('w_ok')} · الجيد ${t('w_good')} · التالف ${t('w_bad')}</span>`};
 /* المهدر = الكمية المهدرة × سعر المتر */
 const wasteOf=r=>(r.wq===''||r.wq==null?1:+r.wq||0)*(+r.ded||0);
 const vibRent=r=>r.own==='ملك'?0:(r.q===''||r.q==null?1:+r.q||0)*(+r.p||0);
-const rowCost=(it,r)=>it.cnt||/ضمن/.test(r.mode||'')||r.opt==='لا'||r.payer==='العميل'?0:it.vib?vibRent(r)+(+r.fuel||0)*(+r.fp||0):it.mul?(r.qty===''||r.qty==null?1:+r.qty||0)*(+r.cost||0):it.u?((r.q===''||r.q==null)?(!r.mode||r.mode==='قطوعة'?(+r.p||0):0):(+r.q||0)*(+r.p||0)):it.m==='rate'?(r.payer==='العميل'||/ضمن/.test(r.mode||'')?0:(/قطوعة/.test(r.mode||'')||(!r.mode&&(r.q===''||r.q==null))?(+r.p||0):(+r.q||0)*(+r.p||0))):it.m==='qp'?(+r.q||0)*(+r.p||0)-(it.net?wasteOf(r):(+r.ded||0)):it.m==='cost'?(+r.cost||0):0;
+const rowCost=(it,r)=>it.cnt||/ضمن/.test(r.mode||'')||r.opt==='لا'||r.payer==='العميل'||/ضمن/.test(r.payer||'')?0:it.vib?vibRent(r)+(+r.fuel||0)*(+r.fp||0):it.mul?(r.qty===''||r.qty==null?1:+r.qty||0)*(+r.cost||0):it.u?((r.q===''||r.q==null)?(!r.mode||r.mode==='قطوعة'?(+r.p||0):0):(+r.q||0)*(+r.p||0)):it.m==='rate'?(r.payer==='العميل'||/ضمن/.test(r.mode||'')?0:(/قطوعة/.test(r.mode||'')||(!r.mode&&(r.q===''||r.q==null))?(+r.p||0):(+r.q||0)*(+r.p||0))):it.m==='qp'?(+r.q||0)*(+r.p||0)-(it.net?wasteOf(r):(+r.ded||0)):it.m==='cost'?(+r.cost||0):0;
 const carpDed=(s,it)=>it.net&&(s.items[it.k]||[]).length?['fixm','fixc'].reduce((t,k)=>{const f=ITEMS[it.st+'_'+k];return t+(f?(s.items[f.k]||[]).reduce((a,r)=>a+(/^تخصم/.test(r.dedc||'')?rowCost(f,r):0),0):0)},0):0;
 const ntTxt=(s,it)=>{const d=carpDed(s,it);return d?`خُصمت منه تكاليف الإصلاح: ${m(d)}. الناتج للنجار: <b>${m(itemCost(s,it))}</b>`:''};
 const itemCost=(s,it)=>(s.items[it.k]||[]).reduce((t,r)=>t+rowCost(it,r),0)-carpDed(s,it);

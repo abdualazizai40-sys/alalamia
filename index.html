@@ -347,11 +347,14 @@ const insulStage=()=>[['الطلبات',[...insulN3({when:null}),arrive()]],['أ
 const layers=()=>({k:'layers',n:'طبقات الدفان (كل 30 سم)',m:'ms',rep:1,t:'layers',addl:'+ إضافة طبقة 30 سم',f:[X('equip','معدة الدفن',['شيول','بوبكات','بوكلين','قلاب','جريدر','دركتر']),SL('spray','الماء',['رش','غمر']),X('comp','معدة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة']),SL('test','اختبار الدك',['اجتاز','لم يجتز','تجاوز على مسؤولية المقاول','تجاوز على مسؤولية العميل'])]});
 const SOIL=(k,n,x)=>({...Sel(k,n,['بانتظار المختبر','اجتازت','لم تجتز'],['اجتازت'],['لم تجتز'],x),f:[SL('result','النتيجة',['بانتظار المختبر','اجتازت','لم تجتز']),X('lab','رقم القيد وبيانات المختبر')]});
 const clearG=(t)=>[['المخالصة',[{k:'clear',n:'المخالصة وتوقيع انتهاء '+t,m:'ms',t:'clear',f:[{k:'c1',l:'موافقة المقاول (الطرف الأول)',t:'c'},{k:'c2',l:'موافقة العميل (الطرف الثاني)',t:'c'}]}]]];
+/* حالة الدفان: الاختيار (haul) يظهر داخل بطاقة العمل (haulw). القيم المحفوظة كما هي والمعروض اسم أوضح */
+const haulPick=o=>Pick('haul','حالة الدفان',o,{in:1,f:[{...SL('v','الاختيار',o),ol:{[o[0]]:'ترحيل الدفان',[o[1]]:'إبقاء الدفان للاستخدام'}}]});
+const haulWk=()=>Wk('haulw','حالة الدفان','eq',{pk:'haul'});
 /* عقد البناء */
 const fiber=['mesh_type',['خرسانة فايبر']];
 const TN=[
 ['n01','الحفر وتجهيز التربة',[
- ['الحفر',[O('dig','بدء الحفر والمعدات المستخدمة',[X('equip','نوع المعدة',EQ),N('depth','العمق (م)'),N('len','الطول (م)'),N('wid','العرض (م)'),X('dur','المدة المتوقعة')],{t:'work',who:'eq',nocost:1}),Pick('haul','ترحيل دفان الحفر',['ترحيله','إبقاؤه واستخدامه']),Wk('haulw','ترحيل الدفان','eq',{when:['haul',['ترحيله']]})]],
+ ['الحفر',[O('dig','بدء الحفر والمعدات المستخدمة',[X('equip','نوع المعدة',EQ),N('depth','العمق (م)'),N('len','الطول (م)'),N('wid','العرض (م)'),X('dur','المدة المتوقعة')],{t:'work',who:'eq',nocost:1}),haulPick(['ترحيله','إبقاؤه واستخدامه']),haulWk()]],
  ['رش ودك الأرض',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',t:'work',who:'lab',f:[SL('method','الطريقة',['غمر الأرض بالماء','رش التربة بالماء']),N('times','عدد مراحل الرش')]},{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',f:[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]},SOIL('soil','اختبار التربة',{opt:1})]],
  ['الدفان قبل البناء',[Pick('needfill','دفان التربة قبل البناء',['بدء الدفان','الأرض ممتازة لا تحتاج إلى إحلال']),O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1}),{...layers(),when:['needfill',['بدء الدفان']]},Wk('level','تسوية ودك الأرض قبل البناء','eq'),Ok('approve','اعتماد المشرف للحفر ودك التربة'),tell()]]]],
 ['n02','شد الخنزيرة أو التوتال استيشن',[
@@ -423,7 +426,7 @@ const TN=[
 ['k03','أعمال السقف',[['السقف',[Wk('carp','نجارة السقف','carp'),Wk('smith','الحدادة والبسكوت','smith'),Wk('plumb','تركيب السباكة','plumb'),Wk('elec','تركيب الكهرباء','elec'),Ok('ready','تأكيد المشرف على الجاهزية قبل الصب')]]]],
 ['k04','صب السقف',[['الطلب',[Pick('way','طريقة الصب',['خرسانة جاهزة من المصنع','صب يدوي في الموقع']),conc(),pourW(),sound(),...fixC('carp',['sound']),cure(),tell()]]]],
 ['k05','اختبار الخزان',[['الاختبار',[Wk('fillw','تعبئة الخزان بالماء لمدة أسبوع','lab'),Sel('test','التأكد من الخزان',['سليم','يوجد تسريب'],['سليم'],['يوجد تسريب']),Wk('fix','معالجة التسريب','lab',{ifnote:['test']})]]]],
-['k06','الحفر',[['الحفر',[O('dig','معدة الحفر',[X('equip','المعدة',EQ),X('dims','أبعاد الحفر'),DT('from','البداية'),DT('to','النهاية')],{done:'انتهى الحفر'}),Pick('haul','ترحيل دفان الحفر',['نعم','لا']),Wk('haulw','ترحيل الدفان','eq',{when:['haul',['نعم']]})]]]],
+['k06','الحفر',[['الحفر',[O('dig','معدة الحفر',[X('equip','المعدة',EQ),X('dims','أبعاد الحفر'),DT('from','البداية'),DT('to','النهاية')],{done:'انتهى الحفر'}),haulPick(['نعم','لا']),haulWk()]]]],
 ['k07','توصيل طلبات البناء',[['الطلبات',[oBlock(),oCement(),oSand(),oWater(),arrive()]]]],
 ['k08','بناء البلك والتلييس',[['البناء',[Wk('bld','بناء البلك','block'),Ok('bldok','تأكيد المشرف'),{k:'blind',n:'صبة نظافة داخل الخزان',m:'ms',t:'work',who:'carp',f:[SL('thick','السماكة',['10 سم','20 سم'])]},Wk('plaster','التلييس','block')]]]],
 ['k09','طلبات العزل',[['الطلبات',[O('memb','لفائف العزل البيتومينية',[SL('type','النوع',['APP','SBS','مؤكسد']),X('brand','العلامة التجارية'),X('thick','السماكة'),SL('reinf','التسليح',['البوليستر','الفايبر']),N('qty','الكمية')],{mat:'مواد العزل',mf:'qty'}),O('liquid','العازل السائل',[X('type','نوع العزل'),X('brand','العلامة التجارية'),N('qty','الكمية')],{mat:'مواد العزل',mf:'qty'}),O('rollers','الرولات',[N('qty','العدد')],{mat:'الرولات',mf:'qty'}),arrive()]]]],
@@ -501,7 +504,7 @@ TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=
 TN.forEach(t=>{t[2]=t[2].map(([g,its])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i)])});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;
-  TPLS[id]={v:2,title,groups:groups.map(([g,its])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null}))])};NT[id]=title});
+  TPLS[id]={v:2,title,groups:groups.map(([g,its])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null,pk:it.pk?pre(it.pk):null}))])};NT[id]=title});
 const WALLET_TPL=['n30','k20'];
 /* ---------- حالة العمل في القوائم الجديدة ---------- */
 const row0=(s,k)=>(s.items[k]||[])[0]||{};
@@ -712,6 +715,7 @@ function wrows(s,it,fs){const rows=(s.items[it.k]||[]).length?s.items[it.k]:[{}]
   return rows.map((r,ri)=>`<div class="ir${it.t==='cure'?' cure':''}">${fs.map(f=>fieldHTML(it,ri,f,r)).join('')}${it.rep&&rows.length>1?`<button class="btn s d" style="align-self:end" data-act="rmrow" data-k="${it.k}" data-r="${ri}">حذف</button>`:''}</div>`).join('')+(it.rep?`<button class="back" data-act="addrow" data-k="${it.k}">${it.addl||'+ إضافة'}</button>`:'')}
 function wcard(p,s,it,isNext){
   const pr=s.prog[it.k]||{status:'todo'},st=stepSt(p,s,it),row=row0(s,it.k),name=esc(xName(p,it));
+  if(it.in)return'';
   if(it.t==='pick')return`<div id="card-${it.k}" class="it pick"><div class="ith"><h3>${name}</h3><span class="tag">اختيار</span></div><div class="ir">${fieldHTML(it,0,it.f[0],{v:optVal(s,it.k)})}</div></div>`;
   const skip=row.skip,fs=wf(it),bad=noteOn(p,s,it.k);
   const stl=skip?'متجاوز':st==='done'?(DONE_L[it.t]||'منتهي'):st==='doing'?(it.t==='eng'?'بانتظار/ملاحظة':it.t==='sel'?'يحتاج متابعة':'جارٍ العمل'):it.t==='eng'?'لم يُستلم':'لم يبدأ';
@@ -721,6 +725,7 @@ function wcard(p,s,it,isNext){
     body+=`<div class="note">الفك بعد ${it.after.min===it.after.max?it.after.min:it.after.min+' إلى '+it.after.max} ${u}${pw&&pw.finished_on?` · أقرب موعد <b>${addDaysTxt(addD(pw.finished_on,mn))}</b>${mx!==mn?` وأقصاه ${addDaysTxt(addD(pw.finished_on,mx))}`:''}`:''}</div>`}
   if(it.t==='eng'){const L=revsOf(p,s,it,'engineer');body+=L.length?`<div style="display:grid;gap:6px">${L.map(r=>revCard(r,p,true)).join('')}</div>`:'<div class="note">يكتب المهندس نتيجته من حسابه، وتُقفل فلا يعدّلها أحد.</div>';
     if(!skip&&st!=='done'&&!L.some(r=>r.status!=='done'))body+=`<button class="btn s" data-act="askrev" data-k="${it.k}" data-r="engineer">${ic('eng',16,'#1D4F91')} ${L.length?'طلب إعادة الاستلام':'طلب المهندس'}</button>`}
+  if(it.pk){const k=ITEMS[it.pk];body+=`<div class="ir">${fieldHTML(k,0,k.f[0],{v:optVal(s,it.pk)})}</div>`}
   if(fs.length)body+=wrows(s,it,fs);
   if(it.t==='lab'){const L=revsOf(p,s,it,'lab');body+=(L.length?`<div style="display:grid;gap:6px">${L.map(r=>revCard(r,p,true)).join('')}</div>`:'')+(!L.some(r=>r.status!=='done')&&st!=='done'?`<button class="btn s" data-act="askrev" data-k="${it.k}" data-r="lab">${ic('lab',16,'#6B2FA3')} طلب المختبر</button>`:'')}
   if(it.t==='wa')body+=`<div style="display:flex;gap:6px;flex-wrap:wrap">${it.to.map(t=>`<button class="btn s" data-act="wamsg" data-k="${it.k}" data-r="${t}">واتساب ${t==='client'?'العميل':t==='engineer'?'المهندس':'المختبر'}</button>`).join('')}</div>`;
@@ -902,7 +907,7 @@ async function autoStage(p,s){if(s.status==='done')return;const c=stageCounts(p,
   if(Object.keys(row).length){await q(sb.from('stages').update(row).eq('id',s.id));Object.assign(s,row)}}
 function fieldHTML(it,ri,f,r){const id=`i-${it.k}-${ri}-${f.k}`,v=r[f.k]??(f.alt?f.alt(r):''),at=`id="${id}" data-it="${it.k}" data-r="${ri}" data-fk="${f.k}"`;
   if(f.t==='c')return`<label class="ckf"><input type="checkbox" ${at} ${v?'checked':''}> ${esc(f.l)}</label>`;
-  const ctl=f.t==='s'?`<select ${at}>${['',...f.o].map(o=>`<option value="${esc(o)}" ${String(v)===o?'selected':''}>${o?esc(o):'—'}</option>`).join('')}</select>`
+  const ctl=f.t==='s'?`<select ${at}>${['',...f.o].map(o=>`<option value="${esc(o)}" ${String(v)===o?'selected':''}>${o?esc(f.ol?.[o]||o):'—'}</option>`).join('')}</select>`
    :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:right"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
   return`<label class="${f.c?'costf':''}">${esc(f.l)}${ctl}</label>`}
 function refreshStage(){const p=P(pid),s=curStage();if(!s)return;const T=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};

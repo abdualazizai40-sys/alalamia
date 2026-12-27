@@ -755,7 +755,7 @@ const CSUM=[
 function costSum(p){const acc=new Map(),where={};CSUM.forEach(([g,L])=>L.forEach(([n,ks,u])=>ks.forEach(k=>where[k]=[g,n,u])));
   const add=(g,n,u,amt,stage,qty)=>{if(!amt)return;const key=g+'|'+n;let r=acc.get(key);if(!r)acc.set(key,r={g,n,u,amt:0,q:{},st:new Map()});r.amt+=amt;const x=r.st.get(stage)||{amt:0,q:{}};x.amt+=amt;Object.entries(qty||{}).forEach(([k,v])=>{r.q[k]=(r.q[k]||0)+v;x.q[k]=(x.q[k]||0)+v});r.st.set(stage,x)};
   p.stages.forEach(s=>Object.keys(s.items).forEach(k=>{const it=ITEMS[k];if(!it)return;const w=where[it.sk]||['بنود أخرى',xName(p,it)||it.n,''],q={},f=it.mul?'qty':it.sk==='conc'?'q':null;
-    if(f&&!['pipes','elbows','sleeves','fillm','insul','rollers'].includes(it.sk))(s.items[k]||[]).forEach(r=>{if(+r[f])q[it.sk==='iron'?(r.unit||''):(w[2]||'')]=(q[it.sk==='iron'?(r.unit||''):(w[2]||'')]||0)+ +r[f]});
+    if(f&&!['fillm','insul','rollers'].includes(it.sk))(s.items[k]||[]).forEach(r=>{if(+r[f])q[it.sk==='iron'?(r.unit||''):(w[2]||'')]=(q[it.sk==='iron'?(r.unit||''):(w[2]||'')]||0)+ +r[f]});
     add(w[0],w[1],w[2],itemCost(s,it),s.name,q)}));
   p.expenses.forEach(x=>{const s=p.stages.find(y=>y.id===x.stage_id);add('مصروفات أخرى',x.cat||'بدون تصنيف','',+x.amount||0,s?s.name:'بدون مرحلة')});
   const order=[...CSUM.map(x=>x[0]),'بنود أخرى','مصروفات أخرى'],names=CSUM.flatMap(x=>x[1].map(y=>y[0])),L=[...acc.values()];

@@ -135,10 +135,12 @@ const sum=(a,k)=>a.reduce((t,x)=>t+(+x[k]||0),0);
 let me=null,D=null,view='dash',pid=null,stId=null,flt={p:'',k:''},rep={due:false,photos:new Set(),notes:new Set()},lastLoad=0,busy=0;
 const M=()=>me&&me.role==='manager';
 const cur=()=>esc(D?.settings?.currency||'ر.س');
-/* يقبل 0.5 و 0,5 و ٠٫٥ و 1,200 */
-const toNum=v=>{let t=String(v??'').trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٬\s]/g,'').replace(/[٫،]/g,'.');
-  if(/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t))t=t.replace(/,/g,'');else t=t.replace(',','.');
-  return t!==''&&/^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
+/* يقبل 0.5 و 0,5 و ٠٫٥ و 1,200، وحروف لوحة المفاتيح العربية التي تأتي مكان النقطة (ز و ظ) */
+const digAr=v=>String(v??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
+const decLive=v=>digAr(v).replace(/[٫،زوظ]/g,'.').replace(/٬/g,',');
+const toNum=v=>{let t=decLive(v).replace(/[\s\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'');
+  if(/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(t))t=t.replace(/,/g,'');else t=t.replace(/[.,'’·]+/g,'.');
+  return/^(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
 const m=n=>'<span class="num">'+(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})+' '+cur()+'</span>';
 const P=id=>D.projects.find(p=>p.id===id);
 const STAT={todo:'لم تبدأ',doing:'جارية',done:'مكتملة'};
@@ -821,7 +823,7 @@ async function autoStage(p,s){if(s.status==='done')return;const c=stageCounts(p,
 function fieldHTML(it,ri,f,r){const id=`i-${it.k}-${ri}-${f.k}`,v=r[f.k]??(f.alt?f.alt(r):''),at=`id="${id}" data-it="${it.k}" data-r="${ri}" data-fk="${f.k}"`;
   if(f.t==='c')return`<label class="ckf"><input type="checkbox" ${at} ${v?'checked':''}> ${esc(f.l)}</label>`;
   const ctl=f.t==='s'?`<select ${at}>${['',...f.o].map(o=>`<option value="${esc(o)}" ${String(v)===o?'selected':''}>${o?esc(o):'—'}</option>`).join('')}</select>`
-   :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
+   :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:right"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
   return`<label class="${f.c?'costf':''}">${esc(f.l)}${ctl}</label>`}
 function refreshStage(){const p=P(pid),s=curStage();if(!s)return;const T=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
   Object.values(ITEMS).forEach(it=>{T('ic-'+it.k,icTxt(s,it));if(it.net)T('nt-'+it.k,ntTxt(s,it));const rows=s.items[it.k]||[];rows.forEach((r,ri)=>T(`rc-${it.k}-${ri}`,rcTxt(it,r)));if(it.hint)T('ih-'+it.k,esc(it.hint(rows.length?rows:[{}])))});
@@ -1398,6 +1400,10 @@ async function stepChanged(it){const p=P(pid),s=curStage();if(!s)return;const cu
   if(it.t==='clear'){if(!M())return;const ok=clearDone(p,s);if(ok!==(cur==='done'))await setProg(p,s,it.k,{status:ok?'done':'todo',finished_on:ok?today():null});
     const row=ok?{status:'done',progress:100,end:today()}:s.status==='done'?{status:'doing',progress:90}:null;if(row){await q(sb.from('stages').update(row).eq('id',s.id));Object.assign(s,row);if(ok)toast('اكتملت المخالصة، ورُفع العقد إلى المحفظة')}}
   const y=scrollY;render();scrollTo(0,y)}
+/* عند الخروج من الخانة: يُرتَّب الرقم، أو ينبَّه إن لم يكن رقماً */
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset||!t.dataset.fk||t.getAttribute('inputmode')!=='decimal')return;const v=t.value.trim();if(!v)return;const n=toNum(v);if(n==null){toast('«'+v+'» ليس رقماً. اكتب مثل 0.5',1);const s=curStage(),r=s&&(s.items[t.dataset.it]||[])[+t.dataset.r];t.value=(r&&r[t.dataset.fk])??''}else t.value=n});
+/* النقطة تظهر صحيحة أثناء الكتابة */
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.fk||t.getAttribute('inputmode')!=='decimal'||e.isComposing)return;const n=decLive(t.value);if(n!==t.value){const c=t.selectionStart;t.value=n;try{t.setSelectionRange(c,c)}catch(x){}}});
 document.addEventListener('input',e=>{if(e.target.id!=='cltext'||!clDraft)return;clDraft.body=e.target.value;const p=P(clDraft.pid),w=document.getElementById('clw');if(p&&w)w.innerHTML=clearPage(p,{body:clDraft.body,contract:p.contract,paid:calc(p).paid})});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.tup){teamPhotos(t);return}
   if(t.id==='ttype'||t.id==='tdepth'){setPlan();return}
@@ -1420,7 +1426,8 @@ document.addEventListener('input',e=>{const t=e.target;
   if(!t.dataset||!t.dataset.it)return;const p=P(pid),s=curStage(),it=ITEMS[t.dataset.it];if(!s||!it)return;
   const ri=+t.dataset.r,arr=s.items[it.k]=s.items[it.k]||[];while(arr.length<=ri)arr.push({id:uuid(),sort:arr.length});
   const f=fieldsOf(it).find(x=>x.k===t.dataset.fk);if(!f)return;
-  if(f.t==='n'){const n=toNum(t.value);if(n==null&&t.value.trim()!==''){toast('اكتب رقماً صحيحاً، مثل 0.5',1);t.value=arr[ri][f.k]??'';return}t.value=n??''}arr[ri][f.k]=f.t==='c'?(t.checked?1:''):f.t==='n'?(t.value===''?'':+t.value):t.value;refreshStage();saveRow(p,s,it.k,arr[ri]);
+  /* لا تُغيَّر الخانة أثناء الكتابة حتى لا تُحذف النقطة */
+  let num=null;if(f.t==='n'){num=toNum(t.value);if(num==null&&t.value.trim()!=='')return}arr[ri][f.k]=f.t==='c'?(t.checked?1:''):f.t==='n'?(num==null?'':num):t.value;refreshStage();saveRow(p,s,it.k,arr[ri]);
   if(it.cure){const x=arr[0]||{},n=it.f.filter(f=>x[f.k]).length,st=(s.prog[it.k]||{}).status||'todo';if(n===it.f.length&&st!=='done'&&!it.t)setProg(p,s,it.k,{status:'done',started_on:(s.prog[it.k]||{}).started_on||today(),finished_on:today()}).then(()=>{render();toast('اكتمل الرش ✓')});else if(n&&st==='todo')setProg(p,s,it.k,{status:'doing',started_on:today()}).then(render)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeLB()}});
 /* حقول الاختيار مع الكتابة: إظهار كل الخيارات عند الضغط على الخانة */

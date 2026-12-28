@@ -365,6 +365,16 @@ const RECT=['A-1-a (حصى وكسر حجر مع رمل)','A-1-b (رمل خشن �
 const recHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.map((r,i)=>{const u=r.unit==='متر'?100:1,d=(+r.depth||0)*u,t=(+r.stages||0)*(+r.each||0)*u,n=r.type||'الطبقة '+(i+1);let x='';if(d&&t){const g=R(d-t);x=`${n}: ${+r.stages} مراحل × ${R(r.each*u)} سم = ${R(t)} سم `+(g===0?'✓ مطابق للعمق':g>0?`⚠ ناقص ${g} سم عن العمق`:`⚠ زائد ${-g} سم عن العمق`)}if(+r.pct>100)x+=(x?' · ':n+': ')+'⚠ راجع نسبة الدك، فهي أعلى من 100%';return{d,x}});
   const tot=R(L.reduce((t,x)=>t+x.d,0));return[...L.map(x=>x.x).filter(Boolean),tot?`إجمالي عمق الإحلال: ${tot} سم${tot>=100?` (${R(tot/100)} متر)`:''}`:''].filter(Boolean).join('\n')};
 const fillRec=()=>Ok('recfill','توصية المختبر للإحلال',{rep:1,when:['needfill',['بدء الدفان']],wh:1,hint:recHint,tip:'اكتب الأنواع من الأسفل إلى الأعلى: السطر الأول أول طبقة تُدفن.',f:[X('type','نوع تربة الإحلال الموصى بها',RECT),N('depth','عمق الإحلال الموصى به'),N('stages','عدد مراحل الدك'),N('each','سماكة كل مرحلة'),SL('unit','الوحدة',['سم','متر']),N('pct','نسبة الدك المطلوبة (%)')]});
+/* القسم 6: تنزيل التربة، ثم سحب ما لم يجتز اختبار القسم 7 */
+const recTypes=s=>[...new Set(((s&&s.items.n01_recfill)||[]).map(r=>String(r.type||'').trim()).filter(Boolean))];
+const fillList=s=>[...new Set([...recTypes(s),...RECT])];
+const trk=(L,k)=>Math.round(L.reduce((t,r)=>t+(+r[k]||0),0)*100)/100,trkT=(a,b)=>[a?`الشاحنات ${a}`:'',b?`الكمية ${b} طن`:''].filter(Boolean).join(' · ')||'لا شيء';
+const fillInHint=(rows,s)=>{const R=recTypes(s),h=rows.map(r=>String(r.type||'').trim()).filter(Boolean),o=[];if(R.length){o.push('الموصى به من المختبر: '+R.join('، '));[...new Set(h)].filter(t=>!R.includes(t)).forEach(t=>o.push(`⚠ «${t}» ليس من الأنواع الموصى بها`));if(h.length)R.filter(t=>!h.includes(t)).forEach(t=>o.push(`⚠ لم يُسجَّل تنزيل «${t}»`))}
+  const a=trk(rows,'trucks'),b=trk(rows,'qty');if(a||b)o.push('الإجمالي: '+trkT(a,b));return o.join('\n')};
+const fillRejHint=(rows,s)=>{const D=(s&&s.items.n01_fill)||[],o=[],a=trk(rows,'trucks'),b=trk(rows,'qty');[...new Set(rows.map(r=>String(r.type||'').trim()).filter(Boolean))].forEach(t=>{const f=L=>L.filter(r=>String(r.type||'').trim()===t),d=f(D),x=f(rows);if(trk(x,'trucks')>trk(d,'trucks')||trk(x,'qty')>trk(d,'qty'))o.push(`⚠ المرفوض من «${t}» أكثر من المسجَّل في التنزيل`)});
+  if(a||b){o.push('المرفوض: '+trkT(a,b));if(!o[0].startsWith('⚠'))o.push('المتبقي في الموقع بعد السحب: '+trkT(Math.round((trk(D,'trucks')-a)*100)/100,Math.round((trk(D,'qty')-b)*100)/100))}return o.join('\n')};
+const fillIn=()=>O('fill','نوع الدفان والكمية',[{...X('type','نوع الدفان',RECT),dyn:fillList},N('trucks','عدد الشاحنات'),N('qty','الكمية (طن)')],{t:'work',sl:'بدء التنزيل',dl:'تم الانتهاء من التنزيل',when:['needfill',['بدء الدفان']],nocost:1,wh:1,hint:fillInHint,pull:1});
+const fillRej=()=>({k:'fillrej',n:'كمية الدفان التي لم تجتز',m:'ms',rep:1,t:'work',sl:'بدء سحب الدفان',dl:'الانتهاء من سحب الدفان',when:['needfill',['بدء الدفان']],ifnote:['fillres'],keep:1,wh:1,hint:fillRejHint,f:[{...X('type','نوع الدفان',RECT),dyn:fillList},N('trucks','عدد الشاحنات المرفوضة'),N('qty','الكمية (طن)'),X('why','سبب الفشل',['نوع التربة غير مطابق للموصى به','نسبة الطمي أو الطين مرتفعة','نسبة الأملاح مرتفعة','وجود مخلفات أو مواد عضوية','أحجار أكبر من المسموح','التدرج الحبيبي غير مطابق'])]});
 const sprayHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.filter(r=>+r.tank&&+r.loads);return L.length?'الماء: '+L.map(r=>`${+r.tank} طن × ${+r.loads} = ${R(r.tank*r.loads)} طن`).join(' · ')+(L.length>1?` · المجموع ${R(L.reduce((t,r)=>t+r.tank*r.loads,0))} طن`:''):''};
 const haulPick=o=>Pick('haul','حالة الدفان',o,{in:1,f:[{...SL('v','الاختيار',o),ol:{[o[0]]:'ترحيل الدفان',[o[1]]:'إبقاء الدفان للاستخدام'}}]});
 const haulWk=()=>Wk('haulw','حالة الدفان','eq',{pk:'haul'});
@@ -378,8 +388,8 @@ const TN=[
  ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',rep:1,t:'work',who:'lab',f:[SL('method','الطريقة',['رش','غمر']),N('tank','حجم الوايت (طن)'),N('loads','عدد الوايتات'),N('times','عدد مراحل الرش')],hint:sprayHint,wh:1}],{sec:1}],
  ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',soak:'spray',f:[X('equip','نوع الآلة',COMPQ)]},...recomps()],{sec:1}],
  ['اختبار إجهاد التربة',[soilDec(),soilTest(),groundPick(),fillRec()],{sec:1}],
- ['تنزيل تربة الإحلال في الموقع',[O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1})],{sec:1,fill:1}],
- ['اختبار تربة الإحلال',[],{sec:1,fill:1}],
+ ['تنزيل تربة الإحلال في الموقع',[fillIn(),fillRej()],{sec:1,fill:1}],
+ ['اختبار تربة الإحلال',[Sel('fillres','نتيجة اختبار تربة الإحلال',['بانتظار المختبر','اجتازت','لم تجتز'],['اجتازت'],['لم تجتز'],{when:['needfill',['بدء الدفان']]})],{sec:1,fill:1}],
  ['دك تربة الإحلال',[{...layers(),when:['needfill',['بدء الدفان']]}],{sec:1,fill:1}],
  ['اختبار دك تربة الإحلال',[],{sec:1,fill:1}],
  ['انتهاء المرحلة الأولى',[Wk('level','تسوية ودك الأرض قبل البناء','eq'),Ok('approve','اعتماد المشرف للحفر ودك التربة'),tell()],{sec:1}]]],
@@ -542,7 +552,7 @@ function shown(p,s,it){if(!it.st)return true;if(it.hide)return false;
   if(it.when&&!it.when[1].includes(optVal(s,it.when[0])))return false;if(it.unless&&it.unless[1].includes(optVal(s,it.unless[0])))return false;
   if(it.onsel&&!it.onsel[1].includes(row0(s,it.onsel[0]).result)&&!row0(s,it.k).result&&!(s.prog[it.k]&&s.prog[it.k].status!=='todo'))return false;
   if(it.re){if((s.prog[it.k]&&s.prog[it.k].status!=='todo')||row0(s,it.k).on||row0(s,it.k).equip||row0(s,it.k).why)return true;if(it.chain)return false}
-  if(it.ifnote&&!(s.prog[it.k]&&s.prog[it.k].status!=='todo')&&!it.ifnote.some(k=>noteOn(p,s,k)))return false;return true}
+  if(it.ifnote&&!(it.keep&&(s.items[it.k]||[]).some(r=>it.f.some(f=>r[f.k]!=null&&r[f.k]!=='')))&&!(s.prog[it.k]&&s.prog[it.k].status!=='todo')&&!it.ifnote.some(k=>noteOn(p,s,k)))return false;return true}
 function stepSt(p,s,it){const pr=s.prog[it.k];if(pr&&pr.status==='done')return'done';
   if(it.t==='eng'){const r=revsOf(p,s,it,'engineer')[0];if(r){if(r.status!=='done')return'doing';return r.result==='approved'||(r.result==='notes'&&!it.until)?'done':'doing'}}
   return pr?pr.status:'todo'}
@@ -757,7 +767,8 @@ function wcard(p,s,it,isNext){
   if(it.soak&&st==='doing'){const k=ITEMS[it.soak];if(shown(p,s,k)&&!row0(s,k.k).skip&&stepSt(p,s,k)!=='done')body+='<div class="note" style="color:var(--bad);font-weight:600">تنبيه: الرش لم ينتهِ بعد. تأكد أن الأرض تشربت الماء قبل الدك.</div>'}
   if(fs.length)body+=wrows(s,it,fs);
   if(it.re){const nk=it.k.replace(/\d$/,it.re+1),N=ITEMS[nk];body+=`<div style="display:flex;gap:8px;align-items:center">${N&&!shown(p,s,N)?`<button class="back" data-act="addre" data-k="${nk}">+ إضافة</button>`:''}${it.chain&&st==='todo'&&(!N||!shown(p,s,N))?`<button class="btn s d" data-act="delre" data-k="${it.k}">حذف</button>`:''}</div>`}
-  if(it.wh)body+=`${it.tip?`<div class="note">${esc(it.tip)}</div>`:''}<div class="note" style="white-space:pre-line" id="ih-${it.k}">${esc(it.hint(s.items[it.k]||[{}]))}</div>`;
+  if(it.pull){const h=(s.items[it.k]||[]).map(r=>String(r.type||'').trim());if(recTypes(s).some(t=>!h.includes(t)))body+=`<button class="btn s" data-act="pullrec" data-k="${it.k}" style="justify-self:start">جلب الأنواع الموصى بها</button>`}
+  if(it.wh)body+=`${it.tip?`<div class="note">${esc(it.tip)}</div>`:''}<div class="note" style="white-space:pre-line" id="ih-${it.k}">${esc(it.hint(s.items[it.k]||[{}],s))}</div>`;
   if(it.ack){if(it.ack.includes(row.result)&&!acksOf(p.id,s.id,it.k).some(a=>a.party==='client'))body+=`<div class="note" style="color:var(--bad);font-weight:600">لم يُسجَّل إقرار العميل بعد. أضفه موقّعاً، لحفظ حقك.</div>`;body+=ackBlock(p.id,s.id,it.k)}
   if(it.doc){const L=p.atts.filter(a=>a.kind==='doc'&&a.stage_id===s.id&&a.item_key===it.k);
     body+=`<div class="inv-l" style="margin:6px 0">${L.map(a=>`<button class="chip" data-act="openatt" data-id="${p.id}" data-s="${a.id}">${esc(it.doc)} · ${fmtD(a.date)}</button>`).join('')}<label class="chip">+ إرفاق ${esc(it.doc)}<input type="file" accept="image/*,application/pdf" hidden data-up="doc" data-id="${p.id}" data-stage="${s.id}" data-ik="${it.k}"></label></div>`}
@@ -767,7 +778,7 @@ function wcard(p,s,it,isNext){
   if(it.ins)body+='<div class="note">لا يوجد حساب للتأمين في البرنامج بعد: يسجّل المشرف رأي التأمين مع صورة تقريره.</div>';
   let btn='';const b=(a,l,cls)=>`<button class="btn s ${cls||''}" data-act="${a}" data-k="${it.k}">${l}</button>`;
   if(skip)btn=`<span class="note">${esc(skip)}</span> ${b('ipunskip','إلغاء التجاوز')}`;
-  else if(it.t==='work'||(it.t==='ord'&&it.done)){btn=st==='todo'?(it.t==='ord'?b('ipdone',it.done,'p'):b('ipstart','تم البدء','p')):st==='doing'?b('ipdone','تم الانتهاء','p')+b('ipundo','تراجع'):b('ipundo','تراجع')}
+  else if(it.t==='work'||(it.t==='ord'&&it.done)){btn=st==='todo'?(it.t==='ord'?b('ipdone',it.done,'p'):b('ipstart',it.sl||'تم البدء','p')):st==='doing'?b('ipdone',it.dl||'تم الانتهاء','p')+b('ipundo','تراجع'):b('ipundo','تراجع')}
   else if(ONE[it.t])btn=st==='done'?b('ipundo','تراجع'):b('ipdone',ONE[it.t],'p');
   if(!skip&&it.opt&&st!=='done'&&!(it.t==='eng'&&bad))btn+=b('ipskip','تجاوز');
   const ph=p.atts.filter(a=>a.kind==='photo'&&a.stage_id===s.id&&a.item_key===it.k);
@@ -942,10 +953,10 @@ async function autoStage(p,s){if(s.status==='done')return;const c=stageCounts(p,
 function fieldHTML(it,ri,f,r){const id=`i-${it.k}-${ri}-${f.k}`,v=r[f.k]??(f.alt?f.alt(r):''),at=`id="${id}" data-it="${it.k}" data-r="${ri}" data-fk="${f.k}"`;
   if(f.t==='c')return`<label class="ckf"><input type="checkbox" ${at} ${v?'checked':''}> ${esc(f.l)}</label>`;
   const ctl=f.t==='s'?`<select ${at}>${['',...f.o].map(o=>`<option value="${esc(o)}" ${String(v)===o?'selected':''}>${o?esc(f.ol?.[o]||o):'—'}</option>`).join('')}</select>`
-   :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:right"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${f.o.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
+   :`<input ${at} ${f.t==='n'?'type="text" inputmode="decimal" autocomplete="off" dir="ltr" style="text-align:right"':'type="text"'} ${f.o?`list="dl-${it.k}-${f.k}"`:''} value="${esc(v)}">${f.o&&ri===0?`<datalist id="dl-${it.k}-${f.k}">${(f.dyn?f.dyn(curStage()):f.o).map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`:''}`;
   return`<label class="${f.c?'costf':''}">${esc(f.l)}${ctl}</label>`}
 function refreshStage(){const p=P(pid),s=curStage();if(!s)return;const T=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
-  Object.values(ITEMS).forEach(it=>{T('ic-'+it.k,icTxt(s,it));T('df-'+it.k,defTxt(s,it));if(it.net)T('nt-'+it.k,ntTxt(s,it));const rows=s.items[it.k]||[];rows.forEach((r,ri)=>T(`rc-${it.k}-${ri}`,rcTxt(it,r)));if(it.hint)T('ih-'+it.k,esc(it.hint(rows.length?rows:[{}])))});
+  Object.values(ITEMS).forEach(it=>{T('ic-'+it.k,icTxt(s,it));T('df-'+it.k,defTxt(s,it));if(it.net)T('nt-'+it.k,ntTxt(s,it));const rows=s.items[it.k]||[];rows.forEach((r,ri)=>T(`rc-${it.k}-${ri}`,rcTxt(it,r)));if(it.hint)T('ih-'+it.k,esc(it.hint(rows.length?rows:[{}],s)))});
   (tplOf(p,s)||{groups:[]}).groups.forEach(([g,its],gi)=>{const v=m(its.reduce((t,it)=>t+itemCost(s,it),0));T('gt-'+gi,v);T('gs-'+gi,v)});
   T('gs-all',m(itemsCost(s)));T('cst-'+s.id,m(stageCost(p,s)));T('csd-'+s.id,defHead(s));{const d=dfrTot(p);T('cdef',m(d));const cc=calc(p);T('cpaid',m(cc.spent-d));T('ccash',m(cc.profit+d))}{const w=p.stages.find(x=>WALLET_TPL.includes(x.tpl));if(w&&document.getElementById('stlrem'))T('stlrem',m(stlRem(p,w)))}T('cgrand',m(calc(p).spent));T('citems',m(p.stages.reduce((t,x)=>t+itemsCost(x),0)));{const v=m(s.custom.reduce((t,it)=>t+itemCost(s,it),0));T('gt-c',v);T('gs-c',v)}T('k-items',m(itemsCost(s)));T('k-total',m(stageActual(p,s)));if(s.budget&&M())T('gs-cmp',cmpTxt(s));
   T('invt',invRows(s,(tplOf(p,s)||{groups:[]}).groups.flatMap(g=>g[1]).filter(it=>it.m==='inv')))}
@@ -1516,6 +1527,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
    copymsg(){copy(msg(p,gate(p)),el)},close(){closeM()},closelb(){closeLB()},copylink(){copy(location.origin+location.pathname,el)},copycred(){copy(document.getElementById('cred').value,el)},
    async mdel(){if(!MF.armed){MF.armed=true;el.textContent='اضغط مرة أخرى لتأكيد الحذف';return}try{await MF.onDel();closeM();render()}catch(x){}},
    addrow(){const s=curStage();const arr=s.items[el.dataset.k]=s.items[el.dataset.k]||[];if(!arr.length)arr.push({id:uuid(),sort:0});arr.push({id:uuid(),sort:arr.length});render()},
+   pullrec(){const p=P(pid),s=curStage(),k=el.dataset.k,arr=s.items[k]=s.items[k]||[],h=arr.map(r=>String(r.type||'').trim());recTypes(s).filter(t=>!h.includes(t)).forEach(t=>{let r=arr.find(x=>!ITEMS[k].f.some(f=>x[f.k]!=null&&x[f.k]!==''));if(!r){r={id:uuid(),sort:arr.length};arr.push(r)}r.type=t;saveRow(p,s,k,r)});const y=scrollY;render();scrollTo(0,y)},
    async addre(){const s=curStage(),k=el.dataset.k,r={id:uuid(),sort:0,on:1};await q(sb.from('stage_items').insert({id:r.id,project_id:pid,stage_id:s.id,key:k,sort:0,data:{on:1}}));s.items[k]=[r];render()},
    async delre(){const s=curStage(),k=el.dataset.k;for(const r of s.items[k]||[]){clearTimeout(pend[r.id]);delete pend[r.id];await q(sb.from('stage_items').delete().eq('id',r.id))}s.items[k]=[];render()},
    async rmrow(){const s=curStage(),arr=s.items[el.dataset.k],r=arr[+el.dataset.r];arr.splice(+el.dataset.r,1);clearTimeout(pend[r.id]);await q(sb.from('stage_items').delete().eq('id',r.id)).catch(()=>{});render()},

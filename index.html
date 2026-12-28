@@ -348,6 +348,7 @@ const layers=()=>({k:'layers',n:'طبقات الدفان (كل 30 سم)',m:'ms',
 const SOIL=(k,n,x)=>({...Sel(k,n,['بانتظار المختبر','اجتازت','لم تجتز'],['اجتازت'],['لم تجتز'],x),f:[SL('result','النتيجة',['بانتظار المختبر','اجتازت','لم تجتز']),X('lab','رقم القيد وبيانات المختبر')]});
 const clearG=(t)=>[['المخالصة',[{k:'clear',n:'المخالصة وتوقيع انتهاء '+t,m:'ms',t:'clear',f:[{k:'c1',l:'موافقة المقاول (الطرف الأول)',t:'c'},{k:'c2',l:'موافقة العميل (الطرف الثاني)',t:'c'}]}]]];
 /* حالة الدفان: الاختيار (haul) يظهر داخل بطاقة العمل (haulw). القيم المحفوظة كما هي والمعروض اسم أوضح */
+const sprayHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.filter(r=>+r.tank&&+r.loads);return L.length?'الماء: '+L.map(r=>`${+r.tank} طن × ${+r.loads} = ${R(r.tank*r.loads)} طن`).join(' · ')+(L.length>1?` · المجموع ${R(L.reduce((t,r)=>t+r.tank*r.loads,0))} طن`:''):''};
 const haulPick=o=>Pick('haul','حالة الدفان',o,{in:1,f:[{...SL('v','الاختيار',o),ol:{[o[0]]:'ترحيل الدفان',[o[1]]:'إبقاء الدفان للاستخدام'}}]});
 const haulWk=()=>Wk('haulw','حالة الدفان','eq',{pk:'haul'});
 /* عقد البناء */
@@ -357,8 +358,8 @@ const TN=[
 ['n01','الحفر وتجهيز التربة',[
  ['الحفر',[O('dig','بدء الحفر والمعدات المستخدمة',[X('equip','نوع المعدة',EQ),N('depth','العمق (م)'),N('len','الطول (م)'),N('wid','العرض (م)'),X('dur','المدة المتوقعة')],{t:'work',who:'eq',nocost:1})],{sec:1}],
  ['ترحيل الدفان',[haulPick(['ترحيله','إبقاؤه واستخدامه']),haulWk()],{sec:1}],
- ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',rep:1,t:'work',who:'lab',f:[SL('method','الطريقة',['رش','غمر']),N('tank','حجم الوايت (طن)'),N('times','عدد مراحل الرش')]}],{sec:1}],
- ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',f:[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]}],{sec:1}],
+ ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',rep:1,t:'work',who:'lab',f:[SL('method','الطريقة',['رش','غمر']),N('tank','حجم الوايت (طن)'),N('loads','عدد الوايتات'),N('times','عدد مراحل الرش')],hint:sprayHint}],{sec:1}],
+ ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',soak:'spray',f:[X('equip','نوع آلة الدك',['رصاصة (هزاز يدوي)','كومباكتر صفيحة','مدحلة صغيرة','مدحلة كبيرة'])]}],{sec:1}],
  ['اختبار إجهاد التربة',[SOIL('soil','اختبار التربة',{opt:1}),Pick('needfill','دفان التربة قبل البناء',['بدء الدفان','الأرض ممتازة لا تحتاج إلى إحلال'])],{sec:1}],
  ['تنزيل تربة الإحلال في الموقع',[O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1})],{sec:1,fill:1}],
  ['اختبار تربة الإحلال',[],{sec:1,fill:1}],
@@ -512,7 +513,7 @@ TN.forEach(t=>{const its=t[2].flatMap(g=>g[1]),have=new Set(its.map(i=>i.k)),wd=
 TN.forEach(t=>{t[2]=t[2].map(([g,its,o])=>[g,its.map(i=>i.m==='cost'&&!i.cnt&&i.f.some(f=>f.k==='qty')?{...i,mul:1}:i),o])});
 const NT={};
 TN.forEach(([id,title,groups])=>{const pre=k=>id+'_'+k;
-  TPLS[id]={v:2,title,groups:groups.map(([g,its,o])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null,pk:it.pk?pre(it.pk):null})),o])};NT[id]=title});
+  TPLS[id]={v:2,title,groups:groups.map(([g,its,o])=>[g,its.map(it=>({...it,k:pre(it.k),sk:it.k,st:id,when:it.when?[pre(it.when[0]),it.when[1]]:null,unless:it.unless?[pre(it.unless[0]),it.unless[1]]:null,ifnote:it.ifnote?it.ifnote.map(pre):null,pk:it.pk?pre(it.pk):null,soak:it.soak?pre(it.soak):null})),o])};NT[id]=title});
 const WALLET_TPL=['n30','k20'];
 /* ---------- حالة العمل في القوائم الجديدة ---------- */
 const row0=(s,k)=>(s.items[k]||[])[0]||{};
@@ -734,7 +735,9 @@ function wcard(p,s,it,isNext){
   if(it.t==='eng'){const L=revsOf(p,s,it,'engineer');body+=L.length?`<div style="display:grid;gap:6px">${L.map(r=>revCard(r,p,true)).join('')}</div>`:'<div class="note">يكتب المهندس نتيجته من حسابه، وتُقفل فلا يعدّلها أحد.</div>';
     if(!skip&&st!=='done'&&!L.some(r=>r.status!=='done'))body+=`<button class="btn s" data-act="askrev" data-k="${it.k}" data-r="engineer">${ic('eng',16,'#1D4F91')} ${L.length?'طلب إعادة الاستلام':'طلب المهندس'}</button>`}
   if(it.pk){const k=ITEMS[it.pk];body+=`<div class="ir">${fieldHTML(k,0,k.f[0],{v:optVal(s,it.pk)})}</div>`}
+  if(it.soak&&st==='doing'){const k=ITEMS[it.soak];if(shown(p,s,k)&&!row0(s,k.k).skip&&stepSt(p,s,k)!=='done')body+='<div class="note" style="color:var(--bad);font-weight:600">تنبيه: الرش لم ينتهِ بعد. تأكد أن الأرض تشربت الماء قبل الدك.</div>'}
   if(fs.length)body+=wrows(s,it,fs);
+  if(it.hint===sprayHint)body+=`<div class="note" id="ih-${it.k}">${esc(it.hint(s.items[it.k]||[{}]))}</div>`;
   if(it.t==='lab'){const L=revsOf(p,s,it,'lab');body+=(L.length?`<div style="display:grid;gap:6px">${L.map(r=>revCard(r,p,true)).join('')}</div>`:'')+(!L.some(r=>r.status!=='done')&&st!=='done'?`<button class="btn s" data-act="askrev" data-k="${it.k}" data-r="lab">${ic('lab',16,'#6B2FA3')} طلب المختبر</button>`:'')}
   if(it.t==='wa')body+=`<div style="display:flex;gap:6px;flex-wrap:wrap">${it.to.map(t=>`<button class="btn s" data-act="wamsg" data-k="${it.k}" data-r="${t}">واتساب ${t==='client'?'العميل':t==='engineer'?'المهندس':'المختبر'}</button>`).join('')}</div>`;
   if(it.t==='clear'){const c=M()?calc(p):null;body=`<p style="margin:6px 0">اكتمل ${p.contract_type==='BN'?'بناء العظم':'العمل'} حسب المخطط بمتابعة المشرف، ولا توجد ملاحظات على سلامة المبنى، ولا توجد على الطرف الثاني متطلبات مالية للطرف الأول.</p>${c&&c.rem>0?`<p class="note" style="color:var(--bad)">تنبيه: حساب العميل لم يُقفل بعد. راجعه قبل التوقيع.</p>`:''}${(()=>{const n=p.stages.filter(x=>x!==s&&x.status!=='done').length;return n?`<p class="note" style="color:var(--bad)">تنبيه: بقيت ${n} مرحلة غير مكتملة.</p>`:''})()}<div style="display:grid;gap:6px">${it.f.map(f=>fieldHTML(it,0,f,row).replace('<input ',M()?'<input ':'<input disabled ')).join('')}</div><p class="note">الخانتان للتوقيع الورقي فقط. والأفضل أن يوافق العميل من حسابه.</p>${p.cl&&p.cl.accepted_at?`<p class="tag done" style="display:inline-block">وافق العميل من حسابه: ${fDT(p.cl.accepted_at)}</p>`:''}${M()?'<p class="note">إرسال المخالصة وعرضها في خانة «الأمور المالية».</p>':''}`}

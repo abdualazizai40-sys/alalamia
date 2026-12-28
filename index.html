@@ -360,6 +360,11 @@ const soilHint=r=>{const x=r[0]||{};return+x.val&&+x.req?(+x.val<+x.req?`الق�
 const soilTest=()=>{const t=SOIL('soil','اختبار إجهاد التربة',{opt:1});return{...t,f:[DT('date','موعد الاختبار'),X('type','نوع الاختبار',['جسات مع اختبار الاختراق القياسي (SPT)','تحميل اللوح (Plate Load)','المخروط (CPT)','المخروط الديناميكي (DCP)','القص المباشر أو ثلاثي المحاور']),X('lab','اسم المختبر'),X('labno','رقم القيد'),N('val','قيمة التحمل (كجم/سم²)'),N('req','المطلوبة في المخطط (كجم/سم²)'),t.f[0]],doc:'تقرير المختبر',hint:soilHint,wh:1,onsel:['soildec',[SOILD[3]]]}};
 /* حالة الأرض: القيم المحفوظة كما هي، والبطاقة ملوّنة حسب الاختيار */
 const groundPick=()=>{const o=['بدء الدفان','الأرض ممتازة لا تحتاج إلى إحلال'];return Pick('needfill','حالة الأرض بعد الحفر والدك',o,{f:[{...SL('v','الحالة',o),ol:{[o[0]]:'تحتاج إلى إحلال (بدء الدفان)',[o[1]]:'ممتازة لا تحتاج إلى إحلال'}}],tone:{[o[0]]:'t-warn',[o[1]]:'t-ok'}})};
+/* توصية المختبر للإحلال: سطر لكل نوع تربة من الأسفل إلى الأعلى */
+const RECT=['A-1-a (حصى وكسر حجر مع رمل)','A-1-b (رمل خشن مع حصى ناعم)','A-2-4 (حصى ورمل مع نسبة طمي)','A-3 (رمل ناعم)','بيسكورس (طبقة الأساس)','سبيس (تحت الأساس)','كسر حجر متدرج','صبيص مغربل','صبيص غير مغربل','بطحاء مغربلة','بطحاء غير مغربلة'];
+const recHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.map((r,i)=>{const u=r.unit==='متر'?100:1,d=(+r.depth||0)*u,t=(+r.stages||0)*(+r.each||0)*u,n=r.type||'الطبقة '+(i+1);let x='';if(d&&t){const g=R(d-t);x=`${n}: ${+r.stages} مراحل × ${R(r.each*u)} سم = ${R(t)} سم `+(g===0?'✓ مطابق للعمق':g>0?`⚠ ناقص ${g} سم عن العمق`:`⚠ زائد ${-g} سم عن العمق`)}if(+r.pct>100)x+=(x?' · ':n+': ')+'⚠ راجع نسبة الدك، فهي أعلى من 100%';return{d,x}});
+  const tot=R(L.reduce((t,x)=>t+x.d,0));return[...L.map(x=>x.x).filter(Boolean),tot?`إجمالي عمق الإحلال: ${tot} سم${tot>=100?` (${R(tot/100)} متر)`:''}`:''].filter(Boolean).join('\n')};
+const fillRec=()=>Ok('recfill','توصية المختبر للإحلال',{rep:1,when:['needfill',['بدء الدفان']],wh:1,hint:recHint,tip:'اكتب الأنواع من الأسفل إلى الأعلى: السطر الأول أول طبقة تُدفن.',f:[X('type','نوع تربة الإحلال الموصى بها',RECT),N('depth','عمق الإحلال الموصى به'),N('stages','عدد مراحل الدك'),N('each','سماكة كل مرحلة'),SL('unit','الوحدة',['سم','متر']),N('pct','نسبة الدك المطلوبة (%)')]});
 const sprayHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.filter(r=>+r.tank&&+r.loads);return L.length?'الماء: '+L.map(r=>`${+r.tank} طن × ${+r.loads} = ${R(r.tank*r.loads)} طن`).join(' · ')+(L.length>1?` · المجموع ${R(L.reduce((t,r)=>t+r.tank*r.loads,0))} طن`:''):''};
 const haulPick=o=>Pick('haul','حالة الدفان',o,{in:1,f:[{...SL('v','الاختيار',o),ol:{[o[0]]:'ترحيل الدفان',[o[1]]:'إبقاء الدفان للاستخدام'}}]});
 const haulWk=()=>Wk('haulw','حالة الدفان','eq',{pk:'haul'});
@@ -372,7 +377,7 @@ const TN=[
  ['ترحيل الدفان',[haulPick(['ترحيله','إبقاؤه واستخدامه']),haulWk()],{sec:1}],
  ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',rep:1,t:'work',who:'lab',f:[SL('method','الطريقة',['رش','غمر']),N('tank','حجم الوايت (طن)'),N('loads','عدد الوايتات'),N('times','عدد مراحل الرش')],hint:sprayHint,wh:1}],{sec:1}],
  ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',soak:'spray',f:[X('equip','نوع الآلة',COMPQ)]},...recomps()],{sec:1}],
- ['اختبار إجهاد التربة',[soilDec(),soilTest(),groundPick()],{sec:1}],
+ ['اختبار إجهاد التربة',[soilDec(),soilTest(),groundPick(),fillRec()],{sec:1}],
  ['تنزيل تربة الإحلال في الموقع',[O('fill','نوع الدفان والكمية',[SL('type','نوع الدفان',FILLT),N('thick','السماكة الكلية (سم)'),N('qty','الكمية')],{when:['needfill',['بدء الدفان']],nocost:1})],{sec:1,fill:1}],
  ['اختبار تربة الإحلال',[],{sec:1,fill:1}],
  ['دك تربة الإحلال',[{...layers(),when:['needfill',['بدء الدفان']]}],{sec:1,fill:1}],
@@ -752,7 +757,7 @@ function wcard(p,s,it,isNext){
   if(it.soak&&st==='doing'){const k=ITEMS[it.soak];if(shown(p,s,k)&&!row0(s,k.k).skip&&stepSt(p,s,k)!=='done')body+='<div class="note" style="color:var(--bad);font-weight:600">تنبيه: الرش لم ينتهِ بعد. تأكد أن الأرض تشربت الماء قبل الدك.</div>'}
   if(fs.length)body+=wrows(s,it,fs);
   if(it.re){const nk=it.k.replace(/\d$/,it.re+1),N=ITEMS[nk];body+=`<div style="display:flex;gap:8px;align-items:center">${N&&!shown(p,s,N)?`<button class="back" data-act="addre" data-k="${nk}">+ إضافة</button>`:''}${it.chain&&st==='todo'&&(!N||!shown(p,s,N))?`<button class="btn s d" data-act="delre" data-k="${it.k}">حذف</button>`:''}</div>`}
-  if(it.wh)body+=`<div class="note" id="ih-${it.k}">${esc(it.hint(s.items[it.k]||[{}]))}</div>`;
+  if(it.wh)body+=`${it.tip?`<div class="note">${esc(it.tip)}</div>`:''}<div class="note" style="white-space:pre-line" id="ih-${it.k}">${esc(it.hint(s.items[it.k]||[{}]))}</div>`;
   if(it.ack){if(it.ack.includes(row.result)&&!acksOf(p.id,s.id,it.k).some(a=>a.party==='client'))body+=`<div class="note" style="color:var(--bad);font-weight:600">لم يُسجَّل إقرار العميل بعد. أضفه موقّعاً، لحفظ حقك.</div>`;body+=ackBlock(p.id,s.id,it.k)}
   if(it.doc){const L=p.atts.filter(a=>a.kind==='doc'&&a.stage_id===s.id&&a.item_key===it.k);
     body+=`<div class="inv-l" style="margin:6px 0">${L.map(a=>`<button class="chip" data-act="openatt" data-id="${p.id}" data-s="${a.id}">${esc(it.doc)} · ${fmtD(a.date)}</button>`).join('')}<label class="chip">+ إرفاق ${esc(it.doc)}<input type="file" accept="image/*,application/pdf" hidden data-up="doc" data-id="${p.id}" data-stage="${s.id}" data-ik="${it.k}"></label></div>`}

@@ -521,6 +521,13 @@ const rollHint=(rows,s)=>{const p=P(pid),b=p&&p.stages.find(x=>x.tpl==='n03'),c=
 const spChk=[['dry','جفاف الصبة',0,['رطبة']],['cln','نظافة السطح',0,['يحتاج تنظيف']],['prm','دهان الأساس',0,[]]];
 const insMust=(rows,s,p)=>{const r=(rows||[])[0]||{},o=[],D=k=>stepSt(p,s,ITEMS[s.tpl+'_'+k])==='done';if(!D('insw'))o.push('لم ينتهِ تنفيذ العزل بعد');if(!D('sprep'))o.push('أكّد تجهيز السطح');if(!r.hole)o.push('اختر نتيجة فحص الثقوب والفراغات');else if(r.hole!=='سليم بلا ثقوب')o.push('العزل فيه ثقوب أو فراغات. ارفضه ليُصلح');return o};
 /* عمل لا يبدأ قبل إنهاء مرحلة سابقة. المدير وحده يتجاوز بسبب مكتوب */
+/* نوع الأساس: يُحدد مرة واحدة في الدك والدفن، وتقرؤه المراحل التالية */
+const ftSt=p=>p.stages.find(x=>x.tpl==='n01'),ftOf=p=>{const s=ftSt(p);return s?row0(s,'n01_ftype').result||'':''},FTS={'قواعد':'القواعد فقط','لبشة':'كامل المنزل'};
+function ftHTML(p,s,row){const v=row.result,lk=v&&s.status==='done'&&!M(),x=row0(s,'n01_soil'),low=+x.val&&+x.req&&+x.val<+x.req;return`${low?`<div class="note" style="color:var(--bad);font-weight:600">قوة تحمل التربة ${+x.val} أقل من المطلوبة ${+x.req}. راجع المهندس قبل تحديد النوع.</div>`:''}${lk?`<div class="tmb">${esc(v)}</div><div class="note">انتهت المرحلة. التغيير للمدير فقط.</div>`:`<div class="dfc">${['قواعد','لبشة'].map(o=>`<button type="button" class="${v===o?'g':''}" data-act="ftset" data-v="${o}" aria-pressed="${v===o}">${v===o?'✓ ':''}${o}</button>`).join('')}</div>`}<div class="note">حسب المخطط الإنشائي. المختبر يعطي قوة تحمل التربة، والمهندس يقرر النوع.</div>${row.was?`<div class="note"><b>تغيّر من ${esc(row.was)} إلى ${esc(v)}</b> بعد انتهاء المرحلة. السبب: ${esc(row.why)}</div>`:''}`}
+async function ftSave(p,s,v,why){const old=row0(s,'n01_ftype').result;await setData(p,s,'n01_ftype',{result:v,...(why?{was:old,why}:{})});await setProg(p,s,'n01_ftype',{status:'done',started_on:(s.prog.n01_ftype||{}).started_on||today(),finished_on:today()});
+  const n=p.stages.find(x=>x.tpl==='n03');if(n&&n.status!=='done'&&ITEMS.n03_calc&&stepSt(p,n,ITEMS.n03_calc)!=='done'){const c=row0(n,'n03_calc').scope;if(!c||(old&&c===FTS[old]))await setData(p,n,'n03_calc',{scope:FTS[v]})}}
+/* شريط النوع في المراحل التي تعتمد عليه */
+const ftBar=(p,s)=>{const f=ftSt(p);if(!f||!['n02','n03','n05','n06'].includes(s.tpl))return'';const v=ftOf(p),go=`<button class="btn s ${v?'':'p'}" data-act="gonext" data-id="${p.id}" data-s="${f.id}" data-k="n01_ftype">${v?'عرض':'تحديد النوع'}</button>`;return`<div class="alert" style="border-inline-start-color:${v?'var(--ok)':'var(--bad)'}"><div><b>${v?'نوع الأساس: '+esc(v):'لم يُحدد نوع الأساس بعد'}</b><div style="font-size:14px">${v?'حُدد':'يُحدد'} في مرحلة «${esc(f.name)}»${v&&s.tpl==='n03'?' · مكان الصبة المقترح: '+FTS[v]:''}</div></div><div class="acts">${go}</div></div>`};
 const gateSt=(p,it)=>{if(!it.gate)return null;return p.stages.find(x=>[].concat(it.gate).includes(x.tpl)&&x.status!=='done')||null};
 const sprayHint=rows=>{const R=v=>Math.round(v*100)/100,L=rows.filter(r=>+r.tank&&+r.loads);return L.length?'الماء: '+L.map(r=>`${+r.tank} طن × ${+r.loads} = ${R(r.tank*r.loads)} طن`).join(' · ')+(L.length>1?` · المجموع ${R(L.reduce((t,r)=>t+r.tank*r.loads,0))} طن`:''):''};
 const haulPick=o=>Pick('haul','حالة الدفان',o,{in:1,f:[{...SL('v','الاختيار',o),ol:{[o[0]]:'ترحيل الدفان',[o[1]]:'إبقاء الدفان للاستخدام'}}]});
@@ -547,7 +554,7 @@ const TN=[
 ['n01','الدك والدفن',[
  ['رش الأرض قبل الدك',[{k:'spray',n:'رش الأرض قبل الدك',m:'ms',rep:1,t:'work',who:'lab',f:[SL('method','الطريقة',['رش','غمر']),N('tank','حجم الوايت (طن)'),N('loads','عدد الوايتات'),N('times','عدد مراحل الرش')],hint:sprayHint,wh:1,gate:['n00','n04']}],{sec:1}],
  ['دك الأرض قبل البناء',[{k:'comp',n:'دك الأرض قبل البناء',m:'ms',t:'work',who:'eq',soak:'spray',gate:['n00','n04'],f:[X('equip','نوع الآلة',COMPQ)]},...recomps()],{sec:1}],
- ['اختبار إجهاد التربة',[soilDec(),soilTest(),groundPick(),fillRec()],{sec:1}],
+ ['اختبار إجهاد التربة',[soilDec(),soilTest(),{...Sel('ftype','نوع الأساس: قواعد أو لبشة',['قواعد','لبشة'],['قواعد','لبشة']),ft:1},groundPick(),fillRec()],{sec:1}],
  ['تنزيل تربة الإحلال في الموقع',[fillIn(),fillRej()],{sec:1,fill:1}],
  ['اختبار تربة الإحلال',[fillTest()],{sec:1,fill:1}],
  ['دك تربة الإحلال',layItems(),{sec:1,fill:1,rec:1}],
@@ -556,8 +563,8 @@ const TN=[
 ['n02','شد الخنزيرة أو التوتال استيشن',[
  ['طريقة الإسقاط',[Pick('method','الطريقة',[KZ,TS],{lk:1})],{sec:1}],
  ['وصول المواد',[oWood(),oNails(),oString(),{...oNylon(),opt:1},arrive()].map(it=>({...it,when:['method',[KZ]]})),{sec:1,na:'غير مطلوبة: الإسقاط بالتوتال استيشن.'}],
- ['شد الخنزيرة أو إسقاط المسّاح',[{...Wk('khanz','شد الخنزيرة','carp',{when:['method',[KZ]],gate:'n01',lk:1,wh:1,hint:khHint,crew:'نجار',ok:'supok',shot:'صوّر المتر على القطر',ckl:[['sq','قست القطرين وهما متساويان'],['lv','الخشب على منسوب واحد'],['st','الأوتاد ثابتة والخيوط مشدودة']]}),f:[N('dist','البعد عن حدود القواعد (م)'),SL('level','استواء الخشب',['على منسوب واحد','يحتاج تعديل']),X('tool','أداة ضبط المنسوب',['ميزان قامة','ليزر','خرطوم ماء','ميزان ماء'])]},
-  Wk('total','إسقاط القواعد أو أعمدة اللبشة (المسّاح)','',{when:['method',[TS]],gate:'n01',lk:1,ok:'supok'})],{sec:1}],
+ ['شد الخنزيرة أو إسقاط المسّاح',[{...Wk('khanz','شد الخنزيرة','carp',{when:['method',[KZ]],gate:'n01',ftq:1,lk:1,wh:1,hint:khHint,crew:'نجار',ok:'supok',shot:'صوّر المتر على القطر',ckl:[['sq','قست القطرين وهما متساويان'],['lv','الخشب على منسوب واحد'],['st','الأوتاد ثابتة والخيوط مشدودة']]}),f:[N('dist','البعد عن حدود القواعد (م)'),SL('level','استواء الخشب',['على منسوب واحد','يحتاج تعديل']),X('tool','أداة ضبط المنسوب',['ميزان قامة','ليزر','خرطوم ماء','ميزان ماء'])]},
+  Wk('total','إسقاط القواعد أو أعمدة اللبشة (المسّاح)','',{when:['method',[TS]],gate:'n01',ftq:1,lk:1,ok:'supok'})],{sec:1}],
  ['الزوايا والأقطار',[Ok('diag','فحص الزوايا والأقطار',{lk:1,when:['method',[KZ]],rep:1,addl:'+ إضافة جزء آخر (ملحق أو سور)',f:[{...X('part','الجزء',['المنزل','الملحق','السور','الخزان']),wd:1},N('len','الطول (م)'),N('wid','العرض (م)'),N('d1','القطر الأول (م)'),N('d2','القطر الثاني (م)')],wh:1,hint:r=>linesTxt(dgLines(r)),must:r=>mustOf(dgLines(r)),tip:'قِس من زاوية المبنى إلى الزاوية المقابلة. إذا كان الشكل غير مستطيل فقسّمه إلى مستطيلات.'})],{sec:1,na:'غير مطلوبة: المسّاح يضبط الزوايا بالجهاز.'}],
  ['توقيع المحاور',[Ok('axes','توقيع المحاور حسب المخطط',{lk:1,f:[N('vp','الطولية في المخطط'),N('vs','الطولية في الموقع'),N('hp','العرضية في المخطط'),N('hs','العرضية في الموقع'),SL('ref','طريقة القياس',['من نقطة واحدة','من محور إلى محور'])],wh:1,hint:axHint,must:r=>mustOf(axLines(r))})],{sec:1}],
  ['الارتداد والمنسوب',[Ok('setb','مطابقة الارتداد مع المخطط',{lk:1,f:SBK.flatMap(([k,l])=>[N(k+'p',l+': المخطط (م)'),N(k+'s',l+': الواقع (م)')]),wh:1,hint:r=>linesTxt(sbLines(r)),must:r=>mustOf(sbLines(r)),tip:'اليمين واليسار وأنت تنظر إلى المبنى من الشارع. إذا كان الجانب ملاصقاً للجار فاكتب 0.'}),
@@ -588,7 +595,6 @@ const TN=[
  ['اعتماد المشرف للعزل',[Ok('insok','قرار المشرف على العزل',{onsel:['insdec',[INSD[0]]],dec:1,main:'insw',f:[SL('hole','الثقوب والفراغات',['سليم بلا ثقوب','يوجد ثقوب أو فراغات']),N('ovl','تداخل اللفائف (سم)')],wh:1,hint:decH('insok','اعتُمد العزل.'),must:insMust})],{sec:1,na:'تظهر إذا اخترت «يتم العزل».'}],
  ['انتهاء عزل صبة النظافة',[endCard('مرحلة عزل صبة النظافة')],{sec:1}]]],
 ['n05','أعمال اللبشة أو قواعد المنزل والسور',[
- ['قرار المختبر',[Pick('ftype','حسب إجهاد التربة',['قواعد','لبشة']),SOIL('labrep','تقرير المختبر لإجهاد التربة (أرفقه بصورة)',{opt:1})]],
  ['الطلبات',[oIron(),oWire(),oBisc(),oWood('قمط المشوار'),oNails(),oString(),arrive()]],
  ['التنفيذ',[Wk('smith','الحدادة','smith'),Wk('carp','النجارة','carp'),...prep()]],
  ['الاستلام',[...engFlow(),...insFlow()]]]],
@@ -745,7 +751,7 @@ function shown(p,s,it){if(!it.st)return true;if(it.hide)return false;
   if(it.lay)return layShown(s,it.lay);
   if(it.re){if((s.prog[it.k]&&s.prog[it.k].status!=='todo')||row0(s,it.k).on||row0(s,it.k).equip||row0(s,it.k).why)return true;if(it.chain)return false}
   if(it.ifnote&&!(it.also&&it.also(s))&&!(it.keep&&(s.items[it.k]||[]).some(r=>it.f.some(f=>r[f.k]!=null&&r[f.k]!=='')))&&!(s.prog[it.k]&&s.prog[it.k].status!=='todo')&&!it.ifnote.some(k=>noteOn(p,s,k)))return false;return true}
-function stepSt(p,s,it){const pr=s.prog[it.k];if(pr&&pr.status==='done')return'done';
+function stepSt(p,s,it){if(it.ft)return row0(s,it.k).result?'done':'todo';const pr=s.prog[it.k];if(pr&&pr.status==='done')return'done';
   if(it.t==='eng'){const r=revLive(p,s,it)[0];if(r){if(r.status!=='done')return'doing';if(r.result==='approved'||(r.result==='notes'&&!it.until))return'done';const re=!it.until&&it.sk==='eng'&&ITEMS[it.st+'_reeng'];return re&&stepSt(p,s,re)==='done'?'done':'doing'}}
   return pr?pr.status:'todo'}
 const stageItems=(p,s)=>{const tp=tplOf(p,s);return[...(tp?tp.groups.flatMap(g=>g[1]):[]),...s.custom].filter(it=>!it.cfg&&shown(p,s,it))};
@@ -956,7 +962,7 @@ function wcard(p,s,it,isNext){
   if(it.in)return'';
   if(it.t==='pick')return`<div id="card-${it.k}" class="it pick ${row.v?'set ':''}${it.tone?it.tone[optVal(s,it.k)]||'':''}"><div class="ith"><h3>${name}</h3><span class="tag ${row.v?'done':''}">${row.v?'تم الاختيار':'اختيار'}</span></div><div class="ir">${(h=>it.lk&&lockK(p,s)?lockH(h):h)(fieldHTML(it,0,it.f[0],{v:optVal(s,it.k)}))}</div></div>`;
   const skip=row.skip,fs=wf(it,s),bad=noteOn(p,s,it.k),lk=!!(it.lk&&lockK(p,s));
-  const stl=it.t==='end'?(st==='done'?'انتهت المرحلة':endMissing(p,s,it).length?'ناقصة':'جاهزة للاعتماد'):skip?'متجاوز':st==='done'?(it.dec?'معتمد':(it.wd&&wdLive(s))||(it.df&&(crewLive(p,s,it)||{status:'approved'}).status!=='approved')?'بانتظار الاعتماد':it.ok&&stepSt(p,s,ITEMS[it.st+'_'+it.ok])!=='done'?'بانتظار الاعتماد':DONE_L[it.t]||'منتهي'):st==='doing'?(it.t==='eng'?'بانتظار/ملاحظة':it.t==='sel'?'يحتاج متابعة':'جارٍ العمل'):it.t==='eng'?'لم يُستلم':'لم يبدأ';
+  const stl=it.t==='end'?(st==='done'?'انتهت المرحلة':endMissing(p,s,it).length?'ناقصة':'جاهزة للاعتماد'):skip?'متجاوز':st==='done'?(it.dec?'معتمد':it.ft?'محدد':(it.wd&&wdLive(s))||(it.df&&(crewLive(p,s,it)||{status:'approved'}).status!=='approved')?'بانتظار الاعتماد':it.ok&&stepSt(p,s,ITEMS[it.st+'_'+it.ok])!=='done'?'بانتظار الاعتماد':DONE_L[it.t]||'منتهي'):st==='doing'?(it.t==='eng'?'بانتظار/ملاحظة':it.t==='sel'?'يحتاج متابعة':'جارٍ العمل'):it.t==='eng'?'لم يُستلم':'لم يبدأ';
   let body='';
   if(pr.started_on||pr.finished_on)body+=`<div class="mut" style="font-size:13px">${[pr.started_on&&it.t==='work'?'بدأ '+addDaysTxt(pr.started_on):'',pr.finished_on?'انتهى '+addDaysTxt(pr.finished_on):'',pr.updated_by?esc(pname(pr.updated_by)):''].filter(Boolean).join(' · ')}</div>`;
   if(it.after){const pw=s.prog[it.st+'_pour'];const u=it.after.unit,mn=u==='يوم'?it.after.min:Math.ceil(it.after.min/24),mx=u==='يوم'?it.after.max:Math.ceil(it.after.max/24);
@@ -970,9 +976,10 @@ function wcard(p,s,it,isNext){
   if(it.soak&&st==='doing'){const k=ITEMS[it.soak];if(shown(p,s,k)&&!row0(s,k.k).skip&&stepSt(p,s,k)!=='done')body+='<div class="note" style="color:var(--bad);font-weight:600">تنبيه: الرش لم ينتهِ بعد. تأكد أن الأرض تشربت الماء قبل الدك.</div>'}
   if(it.gate){const g=gateSt(p,it);if(g&&st==='todo')body+=`<div class="note" style="color:var(--bad);font-weight:600">لا يبدأ هذا العمل قبل إنهاء مرحلة «${esc(g.name)}».</div>`;if(it.req&&st==='todo'&&stepSt(p,s,ITEMS[it.st+'_'+it.req])!=='done')body+='<div class="note" style="color:var(--bad);font-weight:600">لا يبدأ الصب قبل موافقة المشرف.</div>';if(row.early)body+=`<div class="note">بدأ قبل إنهاء المرحلة السابقة. السبب: ${esc(row.early)}</div>`}
   if(it.cu)body+=cureHTML(p,s,it,st,row);if(it.wd&&!skip)body+=wdNote(p,s,it,st);
+  if(it.ft)body+=ftHTML(p,s,row);if(it.ftq&&st==='todo'&&aftErr(p,s,it))body+=`<div class="note" style="color:var(--bad);font-weight:600">${aftErr(p,s,it)}</div>`;
   if(it.df)body+=dfHTML(p,s,it,st,row);
   if(it.crew&&!it.df&&!(it.wd&&skip))body+=crewHTML(p,s,it,st,row);
-  if(it.t==='end')body=endBody(p,s,it);else if(it.lay)body+=layBody(s,it);else if(it.sum)body+=`<div id="lytb">${layTable(layRows(s))}</div>`+wrows(s,it,fs);else if(fs.length&&!(it.wd&&skip))body+=lk||(it.wd&&st==='done'&&!wdLive(s)&&!M())?lockH(wrows(s,it,fs)):it.wd&&wdLive(s)?wrows(s,it,fs).replace(/<(input|select)(?=[^>]*data-fk="type")/g,'<$1 disabled').replace(/<button[^>]*data-act="(addrow|rmrow)"[^>]*>[^<]*<\/button>/g,''):wrows(s,it,fs);
+  if(it.t==='end')body=endBody(p,s,it);else if(it.lay)body+=layBody(s,it);else if(it.sum)body+=`<div id="lytb">${layTable(layRows(s))}</div>`+wrows(s,it,fs);else if(fs.length&&!it.ft&&!(it.wd&&skip))body+=lk||(it.wd&&st==='done'&&!wdLive(s)&&!M())?lockH(wrows(s,it,fs)):it.wd&&wdLive(s)?wrows(s,it,fs).replace(/<(input|select)(?=[^>]*data-fk="type")/g,'<$1 disabled').replace(/<button[^>]*data-act="(addrow|rmrow)"[^>]*>[^<]*<\/button>/g,''):wrows(s,it,fs);
   if(it.lay){const n=layCount(s),nk='n01_lay'+(n+1);if(it.lay===n)body+=`<div style="display:flex;gap:8px;align-items:center">${n<LAYN?`<button class="back" data-act="addre" data-k="${nk}">+ إضافة مرحلة</button>`:''}${n>Math.max(1,layPlan(s).length)&&st==='todo'?`<button class="btn s d" data-act="delre" data-k="${it.k}">حذف المرحلة</button>`:''}</div>`}
   if(it.re){const nk=it.k.replace(/\d$/,it.re+1),N=ITEMS[nk];body+=`<div style="display:flex;gap:8px;align-items:center">${N&&!shown(p,s,N)?`<button class="back" data-act="addre" data-k="${nk}">+ إضافة</button>`:''}${it.chain&&st==='todo'&&(!N||!shown(p,s,N))?`<button class="btn s d" data-act="delre" data-k="${it.k}">حذف</button>`:''}</div>`}
   if(it.pull){const h=(s.items[it.k]||[]).map(r=>String(r.type||'').trim());if(recTypes(s).some(t=>!h.includes(t)))body+=`<button class="btn s" data-act="pullrec" data-k="${it.k}" style="justify-self:start">جلب الأنواع الموصى بها</button>`}
@@ -999,7 +1006,7 @@ function newStageBody(p,s,tp){
   const w=stagePos(p,s),nk=w.nx?w.nx.k:null;
   const stops=p.reviews.filter(r=>r.stage_id===s.id&&r.result==='stop'&&!p.reviews.some(x=>x.stage_id===s.id&&x.kind===r.kind&&x.done_at>r.done_at&&x.result==='approved'));
   let n=0;return`${stops.length?`<div class="alert" style="border-inline-start-color:var(--bad)">${EB()}<div><b style="color:var(--bad)">المهندس: يتوقف العمل لحين الإصلاح</b><div>${esc(stops[0].note||stops[0].title)}</div></div></div>`:''}
-  <p class="note">سجّل كل عمل عند حدوثه، والحفظ تلقائي. نسبة إنجاز المرحلة تُحسب من الأعمال.</p>
+  <p class="note">سجّل كل عمل عند حدوثه، والحفظ تلقائي. نسبة إنجاز المرحلة تُحسب من الأعمال.</p>${ftBar(p,s)}
   ${tp.groups.map(([g,its,o])=>{const v=its.filter(it=>shown(p,s,it));if(!v.length&&!(o&&o.sec))return'';n++;return`<section><div class="gh"><h2><span class="n">${n}</span>${esc(p.contract_type==='BI'?g.replace(/الخزان/g,'البيارة'):g)}</h2></div>${o&&o.rec&&v.length&&recTypes(s).length?`<div class="recb"><b>توصية المختبر:</b> ${s.items.n01_recfill.filter(r=>r.type||r.stages).map(r=>esc([r.type,r.depth?'العمق '+r.depth+' '+(r.unit||'سم'):'',r.stages?'المراحل '+r.stages:'',r.each?'كل مرحلة '+r.each+' '+(r.unit||'سم'):'',r.pct?'نسبة الدك المطلوبة '+r.pct+'%':''].filter(Boolean).join(' · '))).join('<br>')}</div>`:''}${v.length?`<div class="its">${v.map(it=>wcard(p,s,it,it.k===nk)).join('')}</div>`:`<div class="empty">${o.fill&&optVal(s,s.tpl+'_needfill')!=='بدء الدفان'?'غير مطلوبة: الأرض ممتازة لا تحتاج إلى إحلال.':o.na||'سيُضاف تفصيل هذه المهمة لاحقاً.'}</div>`}</section>`}).join('')}`}
 /* ---------- رسائل الإشعار ---------- */
 function waText(p,s,it){const co=D.settings.company,nm=p.name,next=p.stages[p.stages.indexOf(s)+1];
@@ -1606,7 +1613,7 @@ const SRD={sound:(r,s)=>(x=>x.result===DOK?['الصبة سليمة']:(x.D||[]).l
 function srepRows(p,s){const end=endOf(p,s),pre=s.tpl+'_';return tplOf(p,s).groups.map(([g,its,o],gi)=>{if(!o||!o.sec||its.includes(end))return null;if(o.fill&&optVal(s,pre+'needfill')!=='بدء الدفان')return null;
   const L=its.filter(it=>!it.cfg&&shown(p,s,it));if(!L.length)return its[0]&&its[0].t==='pick'&&!o.na?{n:gi+1,g,ok:true,st:'محدد',d:optVal(s,its[0].k)}:null;const ek=L.filter(it=>it.t==='eng').map(it=>row0(s,it.k).skip).filter(Boolean),es=ek.some(x=>x!==PAPER);const ok=L.every(it=>stepSt(p,s,it)==='done'),G=L.map(it=>s.prog[it.k]).filter(x=>x&&x.status!=='todo'),a=G.map(x=>x.started_on||x.finished_on).filter(Boolean).sort()[0],b=G.map(x=>x.finished_on||x.started_on).filter(Boolean).sort().pop(),D=[];
   its.filter(it=>it.in).forEach(it=>{const v=optVal(s,it.k);D.push(it.f[0].ol?.[v]||v)});
-  L.forEach(it=>{const f=SRD[it.k.slice(pre.length)];if(f)D.push(...f((s.items[it.k]||[]).filter(r=>r),s));if(it.t==='sel'&&!(it.k===pre+'soildec'&&row0(s,pre+'soil').result))D.push(effOf(s,it).map(r=>r.result).join('، '))});
+  L.forEach(it=>{const f=SRD[it.k.slice(pre.length)];if(f)D.push(...f((s.items[it.k]||[]).filter(r=>r),s));if(it.ft)D.push('الأساس: '+(row0(s,it.k).result||'—'));else if(it.t==='sel'&&!(it.k===pre+'soildec'&&row0(s,pre+'soil').result))D.push(effOf(s,it).map(r=>r.result).join('، '))});
   const lay=L.filter(it=>it.lay);if(lay.length)D.push(`${lay.filter(it=>stepSt(p,s,it)==='done').length} من ${lay.length} مراحل دك`);
   L.forEach(it=>{if(it.tms){const x=castT(p,s,it);if(x[0]&&x[1])D.push(`من ${hm(x[0])} إلى ${hm(x[1])}`)}if(it.dec&&stepSt(p,s,it)==='done')D.push((n=>n&&n!=='—'?'اعتمده '+n:'')(pname((s.prog[it.k]||{}).updated_by)))});
   if(es)D.push('لم يستلمه المهندس');else if(ek.length)D.push('بمحضر ورقي');
@@ -1777,7 +1784,7 @@ async function cuWatch(){if(!CU.length&&me.role==='worker'&&!TD.tasks.some(t=>(t
     else if(x.st==='missed')wBan(k,`فاتت رشة ${SLN[x.sl]} في ${nm} (${o.stage})`,at);else if(x.st==='done')wBan(k,`تمت رشة ${SLN[x.sl]} في ${nm}. بانتظار اعتمادك.`,at)})});if(me.role==='worker'&&b&&b!==cuSg)teamRender()}
 let cuSg='';
 /* ---------- فك الخشب: يُفتح بعد 24 ساعة من نهاية الصب، والعدد أعمى: لا يرى الصنائعي المستعمل ---------- */
-const aftErr=(p,s,it)=>it.aft&&stepSt(p,s,ITEMS[it.st+'_'+it.aft])!=='done'?it.aftT||'لا يبدأ قبل تسجيل نهاية الصب.':'';
+const aftErr=(p,s,it)=>it.ftq&&ftSt(p)&&!ftOf(p)?'حدد نوع الأساس (قواعد أو لبشة) أولاً في مرحلة «'+ftSt(p).name+'».':it.aft&&stepSt(p,s,ITEMS[it.st+'_'+it.aft])!=='done'?it.aftT||'لا يبدأ قبل تسجيل نهاية الصب.':'';
 const wdT=s=>{const p=P(pid),it=s&&ITEMS[s.tpl+'_strip'];return p&&it&&it.wd?crewLive(p,s,it):null};
 const wdLive=s=>{const t=wdT(s);return!!t&&t.status!=='approved'};
 const wdRows=s=>{const t=wdT(s),w=t&&['done'].includes(t.status)&&(t.checks||{}).w||null;return(s.items[s.tpl+'_strip']||[]).filter(r=>r.type||has(r.used)).map(r=>w&&w[r.type]?{...r,...{good:w[r.type].g,bad:w[r.type].b}}:r)};
@@ -2034,6 +2041,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
    async qpdf(){if(qDirty||QE.isNew){if(!await saveQuote().catch(()=>false))return}const S=D.settings;pdfShare([document.querySelector('#qpw .qp')],`عرض سعر ${QE.client_name} ${QE.number}.pdf`,`السلام عليكم ${QE.client_name}، مرفق عرض السعر رقم ${QE.number} من ${S.company}.${S.phone?' للتواصل: '+S.phone:''}`,QE.client_phone,el,'PDF وإرسال')},
    delquote(){confirmBox('حذف عرض السعر '+QE.number+'؟','<p>سيُحذف نهائياً.</p>','احذف',async()=>{await q(sb.from('quotes').delete().eq('id',QE.id));D.quotes=D.quotes.filter(x=>x.id!==QE.id);QE=null;view='quotes'})},
    q2proj(){const x=D.quotes.find(y=>y.id===sid);fProj(null,{name:x.client_name,phone:x.client_phone||'',location:x.location||'',contract:Math.round(qTot(x).t),start:today(),notes:'من عرض السعر '+x.number},async pid2=>{await q(sb.from('quotes').update({project_id:pid2,status:'accepted'}).eq('id',x.id));x.project_id=pid2})},
+   async ftset(){const pr=P(pid),s=curStage(),old=row0(s,'n01_ftype').result,v=el.dataset.v;if(v===old)return;if(old&&s.status==='done'){if(!M())return toast('انتهت المرحلة. تغيير نوع الأساس للمدير فقط',1);return openForm('تغيير نوع الأساس إلى «'+v+'»',[{k:'why',l:'السبب',t:'area',req:1,w:1}],{},async o=>{await ftSave(pr,s,v,o.why)},null,'<p class="note">راجع بعد التغيير: شد الخنزيرة والمحاور، ومكان صبة النظافة وكميتها. الأعمال المسجلة لا تتغير وحدها.</p>','تغيير النوع')}await ftSave(pr,s,v);render();toast('حُدد نوع الأساس: '+v)},
    async dfres(){const pr=P(pid),s=curStage(),r=row0(s,dfK(s)),v=el.dataset.v;const u={result:v};if(v===DNO&&!(r.D||[]).length)u.D=[{id:uuid()}];await dfSave(pr,s,u);render()},
    async dfadd(){const s=curStage(),r=row0(s,dfK(s));await dfSave(p,s,{D:[...(r.D||[]),{id:uuid()}]});render()},
    async dfdel(){const s=curStage(),r=row0(s,dfK(s));await dfSave(p,s,{D:r.D.filter(d=>d.id!==el.dataset.i)});render()},
